@@ -263,7 +263,7 @@ function MobileNavigation() {
       <Link activeOptions={{ exact: true }} activeProps={{ className: "mobile-nav-active" }} to="/"><House aria-hidden="true" /><span>Home</span></Link>
       <Link activeProps={{ className: "mobile-nav-active" }} to="/stores"><Store aria-hidden="true" /><span>Stores</span></Link>
       <Link activeProps={{ className: "mobile-nav-active" }} to="/cart"><span className="mobile-nav-icon"><ShoppingCart aria-hidden="true" />{cartCount > 0 && <small>{cartCount}</small>}</span><span>Cart</span></Link>
-      <Link activeProps={{ className: "mobile-nav-active" }} to="/wishlist"><Heart aria-hidden="true" /><span>Saved</span></Link>
+      <Link activeProps={{ className: "mobile-nav-active" }} to="/help"><User aria-hidden="true" /><span>Account</span></Link>
     </nav>
   );
 }

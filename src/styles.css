@@ -2163,3 +2163,283 @@
   .quantity-control { justify-content: center; }
   .detail-wish-btn { align-self: center; }
 }
+
+/* =========================================================
+   PRODUCT CATALOG / FILTERS (mobile-first clean layout)
+   ========================================================= */
+
+.catalog-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--marketplace-line);
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--foreground);
+}
+
+.catalog-toolbar strong {
+  color: var(--marketplace-forest);
+  font-weight: 800;
+}
+
+.sort-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.sort-control svg {
+  width: 16px;
+  height: 16px;
+  color: var(--marketplace-forest);
+  flex-shrink: 0;
+}
+
+.sort-control select {
+  appearance: none;
+  background: var(--marketplace-soft);
+  border: 1px solid var(--marketplace-line);
+  border-radius: 999px;
+  padding: 6px 28px 6px 12px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--foreground);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23065f46' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  cursor: pointer;
+}
+
+.filter-panel {
+  margin: 0 0 18px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--marketplace-line);
+  overflow: hidden;
+  box-shadow: 0 4px 16px color-mix(in oklab, var(--marketplace-forest) 4%, transparent);
+}
+
+.filter-panel > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--marketplace-forest);
+  user-select: none;
+}
+
+.filter-panel > summary::-webkit-details-marker {
+  display: none;
+}
+
+.filter-panel > summary span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-panel > summary svg {
+  width: 18px;
+  height: 18px;
+}
+
+.filter-panel > summary > svg:last-child {
+  transition: transform 0.2s ease;
+  color: var(--muted-foreground);
+}
+
+.filter-panel[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+}
+
+.filter-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 14px;
+  padding: 4px 16px 16px;
+  border-top: 1px solid var(--marketplace-line);
+}
+
+.filter-fields > label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--muted-foreground);
+  letter-spacing: 0.01em;
+}
+
+.filter-fields > label select,
+.filter-fields > label input[type="number"] {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--marketplace-line);
+  background: var(--background);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--foreground);
+  appearance: none;
+}
+
+.filter-fields > label select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23065f46' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 28px;
+}
+
+.filter-fields > label select:focus,
+.filter-fields > label input:focus {
+  outline: none;
+  border-color: var(--marketplace-lime);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--marketplace-lime) 25%, transparent);
+}
+
+.filter-fields .filter-checkbox {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--foreground);
+  padding-top: 8px;
+}
+
+.filter-fields .filter-checkbox input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--marketplace-forest);
+  border-radius: 4px;
+}
+
+.filter-fields .clear-filters {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  height: 40px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .filter-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .catalog-toolbar {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .sort-control {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .sort-control select {
+    flex: 1;
+    max-width: 180px;
+  }
+
+  /* Mobile top header: clean single row matching design */
+  .marketplace-topbar-inner {
+    grid-template-columns: auto 1fr auto;
+    min-height: 58px;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .marketplace-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .marketplace-logo-type {
+    font-size: 11px;
+  }
+
+  .marketplace-logo-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .marketplace-logo-mark svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .marketplace-quick-links {
+    gap: 2px;
+  }
+
+  .marketplace-quick-links .header-action,
+  .header-action {
+    min-width: 40px;
+    padding: 4px 6px;
+    font-size: 9.5px;
+  }
+
+  .header-action > svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .mobile-menu-toggle,
+  .mobile-search-link {
+    width: 36px !important;
+    height: 36px !important;
+  }
+
+  /* Bottom nav polish to match design image */
+  .mobile-bottom-nav {
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+
+  .mobile-bottom-nav a {
+    font-size: 10px;
+    gap: 2px;
+    padding: 6px 2px;
+  }
+
+  .mobile-bottom-nav a svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .mobile-bottom-nav a.mobile-nav-active {
+    color: var(--marketplace-forest);
+    background: color-mix(in oklab, var(--marketplace-lime) 22%, transparent);
+    font-weight: 750;
+  }
+}
+
+@media (min-width: 641px) {
+  .filter-fields {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 900px) {
+  .filter-fields {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
