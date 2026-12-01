@@ -24,6 +24,7 @@ import { Route as SearchRouteImport } from './routes/search'
 import { Route as StoresRouteImport } from './routes/stores'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WishlistRouteImport } from './routes/wishlist'
+import { Route as AccountRouteImport } from './routes/account'
 import { Route as CategoryCategoryRouteImport } from './routes/category.$category'
 import { Route as CollectionsCollectionRouteImport } from './routes/collections.$collection'
 import { Route as ProductProductIdRouteImport } from './routes/product.$productId'
@@ -104,6 +105,11 @@ const WishlistRoute = WishlistRouteImport.update({
   path: '/wishlist',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CategoryCategoryRoute = CategoryCategoryRouteImport.update({
   id: '/category/$category',
   path: '/category/$category',
@@ -141,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/stores': typeof StoresRoute
   '/terms': typeof TermsRoute
   '/wishlist': typeof WishlistRoute
+  '/account': typeof AccountRoute
   '/category/$category': typeof CategoryCategoryRoute
   '/collections/$collection': typeof CollectionsCollectionRoute
   '/product/$productId': typeof ProductProductIdRoute
@@ -162,6 +169,7 @@ export interface FileRoutesByTo {
   '/stores': typeof StoresRoute
   '/terms': typeof TermsRoute
   '/wishlist': typeof WishlistRoute
+  '/account': typeof AccountRoute
   '/category/$category': typeof CategoryCategoryRoute
   '/collections/$collection': typeof CollectionsCollectionRoute
   '/product/$productId': typeof ProductProductIdRoute
@@ -184,6 +192,7 @@ export interface FileRoutesById {
   '/stores': typeof StoresRoute
   '/terms': typeof TermsRoute
   '/wishlist': typeof WishlistRoute
+  '/account': typeof AccountRoute
   '/category/$category': typeof CategoryCategoryRoute
   '/collections/$collection': typeof CollectionsCollectionRoute
   '/product/$productId': typeof ProductProductIdRoute
@@ -207,6 +216,7 @@ export interface FileRouteTypes {
     | '/stores'
     | '/terms'
     | '/wishlist'
+    | '/account'
     | '/category/$category'
     | '/collections/$collection'
     | '/product/$productId'
@@ -228,6 +238,7 @@ export interface FileRouteTypes {
     | '/stores'
     | '/terms'
     | '/wishlist'
+    | '/account'
     | '/category/$category'
     | '/collections/$collection'
     | '/product/$productId'
@@ -249,6 +260,7 @@ export interface FileRouteTypes {
     | '/stores'
     | '/terms'
     | '/wishlist'
+    | '/account'
     | '/category/$category'
     | '/collections/$collection'
     | '/product/$productId'
@@ -271,6 +283,7 @@ export interface RootRouteChildren {
   StoresRoute: typeof StoresRoute
   TermsRoute: typeof TermsRoute
   WishlistRoute: typeof WishlistRoute
+  AccountRoute: typeof AccountRoute
   CategoryCategoryRoute: typeof CategoryCategoryRoute
   CollectionsCollectionRoute: typeof CollectionsCollectionRoute
   ProductProductIdRoute: typeof ProductProductIdRoute
@@ -384,6 +397,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WishlistRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/category/$category': {
       id: '/category/$category'
       path: '/category/$category'
@@ -431,6 +451,7 @@ const rootRouteChildren: RootRouteChildren = {
   StoresRoute: StoresRoute,
   TermsRoute: TermsRoute,
   WishlistRoute: WishlistRoute,
+  AccountRoute: AccountRoute,
   CategoryCategoryRoute: CategoryCategoryRoute,
   CollectionsCollectionRoute: CollectionsCollectionRoute,
   ProductProductIdRoute: ProductProductIdRoute,

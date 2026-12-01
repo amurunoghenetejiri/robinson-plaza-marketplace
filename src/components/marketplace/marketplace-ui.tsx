@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowDownWideNarrow,
@@ -199,17 +199,17 @@ function Header() {
           </div>
           <div className="desktop-search"><HeaderSearch /></div>
           <div className="marketplace-quick-links">
-            <Link to="/wishlist" className="header-action" aria-label="Wishlist">
+            <Link to="/wishlist" className="header-action desktop-only-action" aria-label="Wishlist">
               <Heart aria-hidden="true" />
               <span>Wishlist</span>
               {wishlist.length > 0 && <small>{wishlist.length}</small>}
             </Link>
-            <Link to="/cart" className="header-action" aria-label="Cart">
+            <Link to="/cart" className="header-action header-cart-action" aria-label="Cart">
               <ShoppingCart aria-hidden="true" />
               <span>Cart</span>
               {cartCount > 0 && <small>{cartCount}</small>}
             </Link>
-            <Link to="/help" className="header-action header-profile" aria-label="Account">
+            <Link to="/account" className="header-action header-profile desktop-only-action" aria-label="Account">
               <User aria-hidden="true" />
               <span>Account</span>
             </Link>
@@ -242,13 +242,15 @@ function Header() {
         </div>
       </nav>
       {menuOpen && (
-        <nav aria-label="Mobile navigation" className="mobile-menu-panel">
+        <nav aria-label="Mobile navigation" className="mobile-menu-panel is-open">
           <Link onClick={() => setMenuOpen(false)} to="/products">All products</Link>
           <Link onClick={() => setMenuOpen(false)} to="/stores">Stores</Link>
           <Link onClick={() => setMenuOpen(false)} params={{ collection: "uk-used" }} to="/collections/$collection">UK Used Products</Link>
           <Link onClick={() => setMenuOpen(false)} params={{ collection: "secondhand" }} to="/collections/$collection">Secondhand Products</Link>
           <Link onClick={() => setMenuOpen(false)} params={{ collection: "deals" }} to="/collections/$collection">Deals</Link>
           <Link onClick={() => setMenuOpen(false)} params={{ collection: "flash-sales" }} to="/collections/$collection">Flash Sales</Link>
+          <Link onClick={() => setMenuOpen(false)} to="/wishlist">Wishlist</Link>
+          <Link onClick={() => setMenuOpen(false)} to="/account">Account</Link>
           <Link onClick={() => setMenuOpen(false)} to="/help">Help centre</Link>
         </nav>
       )}
@@ -260,10 +262,10 @@ function MobileNavigation() {
   const { cartCount } = useMarketplace();
   return (
     <nav aria-label="Mobile shortcuts" className="mobile-bottom-nav">
-      <Link activeOptions={{ exact: true }} activeProps={{ className: "mobile-nav-active" }} to="/"><House aria-hidden="true" /><span>Home</span></Link>
-      <Link activeProps={{ className: "mobile-nav-active" }} to="/stores"><Store aria-hidden="true" /><span>Stores</span></Link>
-      <Link activeProps={{ className: "mobile-nav-active" }} to="/cart"><span className="mobile-nav-icon"><ShoppingCart aria-hidden="true" />{cartCount > 0 && <small>{cartCount}</small>}</span><span>Cart</span></Link>
-      <Link activeProps={{ className: "mobile-nav-active" }} to="/help"><User aria-hidden="true" /><span>Account</span></Link>
+      <Link activeOptions={{ exact: true }} activeProps={{ className: "mobile-nav-active" }} to="/"><House aria-hidden="true" className="nav-icon" /><span>Home</span></Link>
+      <Link activeProps={{ className: "mobile-nav-active" }} to="/stores"><Store aria-hidden="true" className="nav-icon" /><span>Stores</span></Link>
+      <Link activeProps={{ className: "mobile-nav-active" }} to="/cart"><span className="mobile-nav-icon"><ShoppingCart aria-hidden="true" className="nav-icon" />{cartCount > 0 && <small>{cartCount}</small>}</span><span>Cart</span></Link>
+      <Link activeProps={{ className: "mobile-nav-active" }} to="/account"><User aria-hidden="true" className="nav-icon" /><span>Account</span></Link>
     </nav>
   );
 }
@@ -353,7 +355,28 @@ function ProductCard({ product, compact = false }: { product: MarketplaceProduct
         <Button aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`} className={`product-favorite${saved ? " is-saved" : ""}`} onClick={() => toggleWishlist(product.id)} size="icon" title={saved ? "Remove from wishlist" : "Save to wishlist"} variant="ghost">
           <Heart aria-hidden="true" />
         </Button>
-        <Button aria-label={`Add ${product.name} to cart`} className="product-add-cart" onClick={() => addToCart(product)} size="icon" title="Add to cart" variant="secondary">
+        <Button
+          aria-label={`Add ${product.name} to cart`}
+          className="product-add-cart"
+          data-product-id={product.id}
+          onClick={(event) => {
+            const target = event.currentTarget as HTMLElement;
+            const rect = target.getBoundingClientRect();
+            addToCart(product);
+            window.dispatchEvent(
+              new CustomEvent("rp-fly-to-cart", {
+                detail: {
+                  image: product.image,
+                  x: rect.left + rect.width / 2,
+                  y: rect.top + rect.height / 2,
+                },
+              }),
+            );
+          }}
+          size="icon"
+          title="Add to cart"
+          variant="secondary"
+        >
           <ShoppingCart aria-hidden="true" />
         </Button>
       </div>
@@ -439,8 +462,12 @@ function OfferBanner() {
   const featured = products.find((product) => product.id === "jbl-live-660nc");
   return (
     <Link className="offer-banner" params={{ collection: "deals" }} to="/collections/$collection">
-      <span className="offer-banner-copy"><span>Limited-time picks</span><strong>Good finds.<br />Better prices.</strong><small>Explore current deals <ArrowRight aria-hidden="true" /></small></span>
-      {featured && <img alt="Headphones featured in current deals" loading="lazy" src={featured.image} />}
+      <span className="offer-banner-copy">
+        <span className="offer-eyebrow">Limited-time picks</span>
+        <strong className="offer-title">Good finds.<br />Better prices.</strong>
+        <span className="offer-cta">Explore current deals <ArrowRight aria-hidden="true" /></span>
+      </span>
+      {featured && <img alt="Headphones featured in current deals" className="offer-banner-image" loading="lazy" src={featured.image} />}
     </Link>
   );
 }
@@ -601,19 +628,68 @@ export function StorefrontPage({ storeSlug }: { storeSlug: string }) {
   );
 }
 
+function getProductGallery(product: MarketplaceProduct) {
+  // Sample multi-angle gallery using the primary image with position variants
+  return [
+    { id: "front", label: "Front", src: product.image, position: "center" },
+    { id: "side", label: "Side", src: product.image, position: "left center" },
+    { id: "detail", label: "Detail", src: product.image, position: "right center" },
+    { id: "back", label: "Back", src: product.image, position: "center top" },
+  ];
+}
+
+function getSampleReviews(product: MarketplaceProduct) {
+  const names = ["Chidi O.", "Amaka N.", "Tunde A.", "Blessing E.", "Ibrahim K.", "Ruth S."];
+  const comments = [
+    `Really solid ${product.brand} product. Matches the description and the seller at Robinson Plaza was helpful.`,
+    `Good value for the price. Condition was exactly as listed (${product.condition}).`,
+    `Would buy again. Shipping within the plaza was easy to arrange.`,
+    `Looks great in person. Packaging was careful and the item works as expected.`,
+    `Fair price and honest listing. Recommended if you are shopping around the plaza.`,
+    `Nice find. The photos were accurate and the store responded quickly.`,
+  ];
+  const count = Math.min(4, Math.max(2, Math.round(product.reviews / 80) || 3));
+  return Array.from({ length: count }, (_, index) => ({
+    id: `${product.id}-review-${index}`,
+    name: names[index % names.length],
+    rating: Math.min(5, Math.max(3, Math.round(product.rating - (index % 2) * 0.3))),
+    comment: comments[index % comments.length],
+    date: ["2 days ago", "1 week ago", "2 weeks ago", "3 weeks ago"][index % 4],
+  }));
+}
+
 export function ProductDetailPage({ productId }: { productId: string }) {
   const product = getProduct(productId);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  const [galleryIndex, setGalleryIndex] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const { addToCart, toggleWishlist, wishlist } = useMarketplace();
   if (!product) return <EmptyPage title="Product not found" description="This product is not available in the sample catalogue." />;
   const store = getStore(product.storeId);
   const saved = wishlist.includes(product.id);
   const related = products.filter((item) => item.id !== product.id && item.category === product.category).slice(0, 4);
-  const addProduct = () => {
+  const gallery = getProductGallery(product);
+  const sampleReviews = getSampleReviews(product);
+  const activeImage = gallery[galleryIndex] ?? gallery[0];
+
+  const addProduct = (event?: ReactMouseEvent<HTMLButtonElement>) => {
     addToCart(product, quantity);
     setAdded(true);
+    if (event) {
+      const rect = event.currentTarget.getBoundingClientRect();
+      window.dispatchEvent(
+        new CustomEvent("rp-fly-to-cart", {
+          detail: {
+            image: product.image,
+            x: rect.left + rect.width / 2,
+            y: rect.top + rect.height / 2,
+          },
+        }),
+      );
+    }
   };
+
   return (
     <div className="product-detail-page">
       <nav className="detail-breadcrumb" aria-label="Breadcrumb">
@@ -628,7 +704,42 @@ export function ProductDetailPage({ productId }: { productId: string }) {
         <div className="product-detail-gallery">
           <div className="product-detail-image-wrap">
             {product.discount !== undefined && <span className="product-discount detail-discount">-{product.discount}%</span>}
-            <img alt={product.name} className="product-detail-image" src={product.image} />
+            <button
+              type="button"
+              className="product-detail-image-button"
+              onClick={() => setLightboxOpen(true)}
+              aria-label="Open full-size product images"
+            >
+              <img
+                alt={`${product.name} - ${activeImage.label}`}
+                className="product-detail-image"
+                src={activeImage.src}
+                style={{ objectPosition: activeImage.position }}
+              />
+            </button>
+            <div className="gallery-nav">
+              <Button aria-label="Previous image" size="icon" variant="outline" onClick={() => setGalleryIndex((i) => (i - 1 + gallery.length) % gallery.length)}>
+                <ChevronLeft />
+              </Button>
+              <Button aria-label="Next image" size="icon" variant="outline" onClick={() => setGalleryIndex((i) => (i + 1) % gallery.length)}>
+                <ChevronRight />
+              </Button>
+            </div>
+          </div>
+          <div className="gallery-thumbs" role="tablist" aria-label="Product images">
+            {gallery.map((item, index) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={index === galleryIndex}
+                className={`gallery-thumb${index === galleryIndex ? " is-active" : ""}`}
+                onClick={() => setGalleryIndex(index)}
+              >
+                <img alt={item.label} src={item.src} style={{ objectPosition: item.position }} />
+                <span>{item.label}</span>
+              </button>
+            ))}
           </div>
         </div>
 
@@ -686,12 +797,90 @@ export function ProductDetailPage({ productId }: { productId: string }) {
         </div>
       </div>
 
+      <section className="product-reviews home-section">
+        <SectionHeading title="Customer reviews" />
+        <div className="reviews-summary">
+          <strong>{product.rating.toFixed(1)}</strong>
+          <div>
+            <span className="detail-stars"><Star aria-hidden="true" /> Based on {product.reviews.toLocaleString()} reviews</span>
+            <p>What shoppers at Robinson Plaza are saying about this product.</p>
+          </div>
+        </div>
+        <div className="reviews-list">
+          {sampleReviews.map((review) => (
+            <article key={review.id} className="review-card">
+              <header>
+                <strong>{review.name}</strong>
+                <span className="review-rating"><Star aria-hidden="true" /> {review.rating.toFixed(1)}</span>
+                <time>{review.date}</time>
+              </header>
+              <p>{review.comment}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
       {related.length > 0 && (
         <section className="home-section detail-related">
           <SectionHeading title="More in this category" />
           <ProductGrid items={related} />
         </section>
       )}
+
+      {lightboxOpen && (
+        <div className="image-lightbox" role="dialog" aria-modal="true" aria-label="Product image gallery">
+          <button type="button" className="lightbox-backdrop" aria-label="Close gallery" onClick={() => setLightboxOpen(false)} />
+          <div className="lightbox-content">
+            <button type="button" className="lightbox-close" aria-label="Close" onClick={() => setLightboxOpen(false)}><X /></button>
+            <img alt={`${product.name} - ${activeImage.label}`} src={activeImage.src} style={{ objectPosition: activeImage.position }} />
+            <div className="lightbox-controls">
+              <Button aria-label="Previous image" size="icon" variant="secondary" onClick={() => setGalleryIndex((i) => (i - 1 + gallery.length) % gallery.length)}><ChevronLeft /></Button>
+              <span>{galleryIndex + 1} / {gallery.length}</span>
+              <Button aria-label="Next image" size="icon" variant="secondary" onClick={() => setGalleryIndex((i) => (i + 1) % gallery.length)}><ChevronRight /></Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AccountPage() {
+  const { wishlist, cartCount } = useMarketplace();
+  const savedProducts = wishlist.map((productId) => getProduct(productId)).filter((product): product is MarketplaceProduct => product !== undefined);
+  return (
+    <div className="account-page listing-page">
+      <div className="page-intro account-intro">
+        <div>
+          <p className="eyebrow">Your Robinson Plaza account</p>
+          <h1>Account</h1>
+          <p>Wishlist, saved items and quick links for your shopping on the plaza.</p>
+        </div>
+        <User aria-hidden="true" className="page-intro-icon" />
+      </div>
+
+      <div className="account-stats">
+        <div className="account-stat"><strong>{wishlist.length}</strong><span>Wishlist items</span></div>
+        <div className="account-stat"><strong>{cartCount}</strong><span>In cart</span></div>
+        <div className="account-stat"><strong>Phase 1</strong><span>Browse mode</span></div>
+      </div>
+
+      <section className="account-section">
+        <SectionHeading title="Your wishlist" link={<Link to="/wishlist">Open wishlist <ArrowRight aria-hidden="true" /></Link>} />
+        <ProductGrid emptyText="Your wishlist is empty. Tap the heart on any product to save it here." items={savedProducts.slice(0, 8)} />
+      </section>
+
+      <section className="account-section account-links">
+        <h2>Quick links</h2>
+        <div className="account-link-grid">
+          <Link to="/wishlist"><Heart aria-hidden="true" /> Wishlist</Link>
+          <Link to="/cart"><ShoppingCart aria-hidden="true" /> Cart</Link>
+          <Link to="/products"><Search aria-hidden="true" /> Browse products</Link>
+          <Link to="/stores"><Store aria-hidden="true" /> Stores</Link>
+          <Link to="/help"><CircleHelp aria-hidden="true" /> Help centre</Link>
+          <span className="is-disabled account-link-disabled"><BadgeCheck aria-hidden="true" /> Orders (coming soon)</span>
+        </div>
+      </section>
     </div>
   );
 }
