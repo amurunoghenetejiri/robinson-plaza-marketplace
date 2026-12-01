@@ -1,13 +1,15 @@
 # Robinson Plaza
 
-Phase 1 (done): marketplace shell, homepage, catalogue, categories, search, stores, info pages.
+Phase 1 (done): marketplace shell, homepage, catalogue, categories, search, stores, and information pages.
 
-## Phase 2 — shopping experience
-- [ ] Product details: gallery, specs, buy now, WhatsApp, share, seller panel, reviews
-- [ ] Storefronts: cover, codes, contact, tabs, reviews, follow/share, store web address
-- [ ] Cart with save for later, checkout with validation and payment choice, order confirmation
-- [ ] Customer sign-in screens (register, login, forgot/reset, email + OTP verify, setup)
-- [ ] Account area (14 pages) and order tracking
-- [ ] Support pages (contact, complaints, report seller, returns, WhatsApp)
-- [ ] Tests and browser checks on desktop and mobile
-- [ ] Waiting on user: real support WhatsApp number (sample number shown for now)
+## Current request — gadget marketplace and shopping flows
+- [ ] Remove fashion, beauty, and non-gadget listings; add the requested gadget categories, stores, and 20+ products with their stated prices.
+- [ ] Use cropped product, store, and plaza images from the uploaded references through project asset pointers.
+- [ ] Match the reference homepage, green navigation, category shortcuts, featured stores, product shelves, discount banner, and UK Used filters.
+- [ ] Build gadget storefront and product detail screens with store attribution, follow, wishlist, gallery, quantity, and buy actions.
+- [ ] Make the requested two-item cart totals and checkout options work through shared frontend state without claiming a payment was processed.
+- [ ] Add responsive repair booking and seller dashboard pages, plus the requested login/sign-up modal and Account navigation.
+- [ ] Add/refresh rule tests; verify shopping flows and desktop/mobile rendering; confirm route metadata and a clean preview.
+
+## Payment boundary
+- [ ] Live Paystack charges remain unavailable until the required payment credentials and server-side payment flow are explicitly configured; never report sample checkout as paid.
