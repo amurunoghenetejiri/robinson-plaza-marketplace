@@ -13,7 +13,7 @@ import sneakersImage from "@/assets/catalog/sneakers.jpg.asset.json";
 
 export type MarketplaceCondition = "New" | "UK Used" | "Secondhand";
 
-export interface MarketplaceStore {
+interface MarketplaceStoreBase {
   id: string;
   slug: string;
   name: string;
@@ -26,6 +26,26 @@ export interface MarketplaceStore {
   productCount: number;
   description: string;
 }
+
+export interface StoreProfile {
+  /** Public store ID shown to customers. */
+  publicId: string;
+  /** Short code customers can quote in the plaza. */
+  code: string;
+  /** Unit inside Robinson Plaza. */
+  storeNumber: string;
+  /** Subdomain for the store's own web address, e.g. fashionworld.robinsonplaza.com */
+  subdomain: string;
+  /** Digits only, international format, for wa.me links. Sample placeholder until stores supply real numbers. */
+  whatsapp: string;
+  phone: string;
+  email: string;
+  openingHours: string;
+  joined: string;
+  followers: number;
+}
+
+export type MarketplaceStore = MarketplaceStoreBase & StoreProfile;
 
 export interface MarketplaceProduct {
   id: string;
@@ -44,6 +64,8 @@ export interface MarketplaceProduct {
   newlyAdded: boolean;
   bestSeller: boolean;
   views: number;
+  /** Optional product video (MP4 URL). Shown in the gallery when present. */
+  video?: string;
 }
 
 export interface MarketplaceCategory {
@@ -65,7 +87,7 @@ export interface ProductFilters {
   maxPrice: number | null;
 }
 
-export const stores: MarketplaceStore[] = [
+const baseStores: MarketplaceStoreBase[] = [
   {
     id: "tech-world",
     slug: "tech-world",
@@ -170,7 +192,53 @@ export const stores: MarketplaceStore[] = [
     productCount: 58,
     description: "Stationery, notebooks and smart study essentials.",
   },
+  {
+    id: "fashion-world",
+    slug: "fashion-world",
+    name: "Fashion World",
+    initials: "FW",
+    rating: 4.8,
+    reviews: 1260,
+    verified: true,
+    topSeller: true,
+    location: "Robinson Plaza, Warri",
+    productCount: 164,
+    description: "Trendy clothing, bags and footwear for men and women, styled for every occasion.",
+  },
 ];
+
+const storeProfiles: Record<string, Omit<StoreProfile, "whatsapp" | "phone" | "email">> = {
+  "tech-world": { publicId: "RPS-1014", code: "TW-014", storeNumber: "Shop A14, Ground Floor", subdomain: "techworld", openingHours: "Mon–Sat, 8:30am – 7:00pm", joined: "2021", followers: 3120 },
+  "gadget-hub": { publicId: "RPS-1022", code: "GH-022", storeNumber: "Shop A22, Ground Floor", subdomain: "gadgethub", openingHours: "Mon–Sat, 9:00am – 7:00pm", joined: "2021", followers: 2410 },
+  "digital-zone": { publicId: "RPS-1107", code: "DZ-107", storeNumber: "Shop B07, First Floor", subdomain: "digitalzone", openingHours: "Mon–Sat, 9:00am – 6:30pm", joined: "2022", followers: 1580 },
+  "fashion-plus": { publicId: "RPS-1205", code: "FP-205", storeNumber: "Shop C05, Second Floor", subdomain: "fashionplus", openingHours: "Mon–Sat, 9:00am – 7:30pm", joined: "2022", followers: 1340 },
+  "home-essentials": { publicId: "RPS-1212", code: "HE-212", storeNumber: "Shop C12, Second Floor", subdomain: "homeessentials", openingHours: "Mon–Sat, 9:00am – 6:00pm", joined: "2023", followers: 760 },
+  playzone: { publicId: "RPS-1115", code: "PZ-115", storeNumber: "Shop B15, First Floor", subdomain: "playzone", openingHours: "Mon–Sun, 10:00am – 8:00pm", joined: "2023", followers: 980 },
+  "glow-beauty": { publicId: "RPS-1218", code: "GB-218", storeNumber: "Shop C18, Second Floor", subdomain: "glowbeauty", openingHours: "Mon–Sat, 9:00am – 7:00pm", joined: "2022", followers: 1120 },
+  "paper-trail": { publicId: "RPS-1303", code: "PT-303", storeNumber: "Shop D03, Third Floor", subdomain: "papertrail", openingHours: "Mon–Fri, 8:00am – 6:00pm", joined: "2024", followers: 310 },
+  "fashion-world": { publicId: "RPS-1208", code: "FW-208", storeNumber: "Shop C08, Second Floor", subdomain: "fashionworld", openingHours: "Mon–Sat, 9:00am – 8:00pm", joined: "2020", followers: 4870 },
+};
+
+export const stores: MarketplaceStore[] = baseStores.map((store, index) => {
+  const profile = storeProfiles[store.id] ?? {
+    publicId: `RPS-${2000 + index}`,
+    code: `${store.initials}-${100 + index}`,
+    storeNumber: "Robinson Plaza",
+    subdomain: store.slug.replace(/-/g, ""),
+    openingHours: "Mon–Sat, 9:00am – 6:00pm",
+    joined: "2024",
+    followers: 0,
+  };
+  const suffix = String(index + 1).padStart(2, "0");
+  return {
+    ...store,
+    ...profile,
+    // Sample placeholder contact details until each store supplies verified ones.
+    whatsapp: `2348000000${suffix}`,
+    phone: `+234 800 000 00${suffix}`,
+    email: `${profile.subdomain}@robinsonplaza.com`,
+  };
+});
 
 export const categories: MarketplaceCategory[] = [
   { slug: "phones", label: "Phones", icon: "smartphone" },
@@ -548,6 +616,58 @@ export const products: MarketplaceProduct[] = [
     bestSeller: false,
     views: 960,
   },
+  {
+    id: "classic-leather-tote",
+    name: "Classic Leather Tote Bag",
+    brand: "Mode Studio",
+    category: "fashion",
+    price: 42000,
+    oldPrice: 52000,
+    discount: 19,
+    negotiable: true,
+    rating: 4.9,
+    reviews: 142,
+    storeId: "fashion-world",
+    condition: "New",
+    image: handbagImage.url,
+    newlyAdded: true,
+    bestSeller: true,
+    views: 1710,
+  },
+  {
+    id: "premium-crew-tee",
+    name: "Premium Crew Neck Tee",
+    brand: "Cotton House",
+    category: "fashion",
+    price: 14500,
+    negotiable: false,
+    rating: 4.6,
+    reviews: 96,
+    storeId: "fashion-world",
+    condition: "New",
+    image: shirtImage.url,
+    newlyAdded: false,
+    bestSeller: false,
+    views: 720,
+  },
+  {
+    id: "court-classic-sneakers",
+    name: "Court Classic Sneakers",
+    brand: "Nike",
+    category: "fashion",
+    price: 72000,
+    oldPrice: 80000,
+    discount: 10,
+    negotiable: true,
+    rating: 4.7,
+    reviews: 118,
+    storeId: "fashion-world",
+    condition: "New",
+    image: sneakersImage.url,
+    newlyAdded: true,
+    bestSeller: false,
+    views: 1260,
+  },
 ];
 
 export const emptyProductFilters: ProductFilters = {
@@ -604,4 +724,137 @@ export function formatNaira(amount: number): string {
     currency: "NGN",
     maximumFractionDigits: 0,
   }).format(amount);
+}
+export function getStoreBySlug(slug: string): MarketplaceStore | undefined {
+  return stores.find((store) => store.slug === slug);
+}
+
+export function getStoreProducts(storeId: string): MarketplaceProduct[] {
+  return products.filter((product) => product.storeId === storeId);
+}
+
+export function getCategoryLabel(slug: string): string {
+  return categories.find((category) => category.slug === slug)?.label ?? slug;
+}
+
+export interface ProductDetails {
+  description: string;
+  highlights: string[];
+  specifications: { label: string; value: string }[];
+  availability: "In stock" | "Few left" | "Out of stock";
+  stock: number;
+  warranty: string;
+}
+
+const categorySpecs: Record<string, { label: string; value: string }[]> = {
+  phones: [
+    { label: "Display", value: "6.1\" – 6.7\" OLED" },
+    { label: "Storage", value: "128GB" },
+    { label: "Network", value: "4G LTE / 5G" },
+    { label: "SIM", value: "Dual SIM (nano + eSIM)" },
+  ],
+  laptops: [
+    { label: "Processor", value: "Intel Core i5 / Apple M-series" },
+    { label: "Memory", value: "8GB – 16GB RAM" },
+    { label: "Storage", value: "256GB – 512GB SSD" },
+    { label: "Display", value: "13.3\" – 15.6\" Full HD" },
+  ],
+  desktops: [
+    { label: "Processor", value: "Intel Core i5" },
+    { label: "Memory", value: "16GB RAM" },
+    { label: "Storage", value: "512GB SSD" },
+    { label: "Display", value: "23.8\" Full HD all-in-one" },
+  ],
+  gaming: [
+    { label: "Connectivity", value: "Bluetooth / USB-C" },
+    { label: "In the box", value: "Console or controller, cable, manual" },
+  ],
+  accessories: [
+    { label: "Connectivity", value: "Bluetooth 5.x" },
+    { label: "Battery", value: "Up to 40 hours" },
+  ],
+  fashion: [
+    { label: "Material", value: "Premium cotton / genuine leather" },
+    { label: "Sizes", value: "Ask the store for available sizes" },
+    { label: "Care", value: "Follow label instructions" },
+  ],
+  sports: [
+    { label: "Material", value: "Breathable mesh upper" },
+    { label: "Sizes", value: "EU 39 – 46" },
+  ],
+  beauty: [
+    { label: "Volume", value: "30ml" },
+    { label: "Skin type", value: "All skin types" },
+  ],
+  appliances: [
+    { label: "Power", value: "600W" },
+    { label: "Voltage", value: "220–240V" },
+  ],
+};
+
+const productSpecs: Record<string, { label: string; value: string }[]> = {
+  "lenovo-thinkpad-e14": [
+    { label: "Processor", value: "Intel Core i5, 12th Gen" },
+    { label: "Memory", value: "16GB DDR4" },
+    { label: "Storage", value: "512GB SSD" },
+    { label: "Display", value: "14\" Full HD IPS" },
+    { label: "Operating system", value: "Windows 11 Pro" },
+  ],
+  "iphone-15": [
+    { label: "Display", value: "6.1\" Super Retina XDR" },
+    { label: "Chip", value: "A16 Bionic" },
+    { label: "Storage", value: "128GB" },
+    { label: "Camera", value: "48MP main + 12MP ultra wide" },
+    { label: "Connector", value: "USB-C" },
+  ],
+  "samsung-galaxy-s24": [
+    { label: "Display", value: "6.2\" Dynamic AMOLED 2X, 120Hz" },
+    { label: "Storage", value: "256GB" },
+    { label: "Memory", value: "8GB RAM" },
+    { label: "Camera", value: "50MP main + 12MP + 10MP" },
+    { label: "Battery", value: "4,000mAh" },
+  ],
+  "macbook-air-m2": [
+    { label: "Chip", value: "Apple M2, 8-core CPU" },
+    { label: "Memory", value: "8GB unified memory" },
+    { label: "Storage", value: "256GB SSD" },
+    { label: "Display", value: "13.6\" Liquid Retina" },
+    { label: "Battery", value: "Up to 18 hours" },
+  ],
+  "playstation-5": [
+    { label: "Storage", value: "825GB SSD" },
+    { label: "Resolution", value: "Up to 4K, 120fps" },
+    { label: "Edition", value: "Disc edition" },
+    { label: "In the box", value: "Console, DualSense controller, cables" },
+  ],
+};
+
+export function getProductDetails(product: MarketplaceProduct): ProductDetails {
+  const store = getStore(product.storeId);
+  const stock = product.views % 9 === 0 ? 0 : (product.views % 17) + 2;
+  const availability: ProductDetails["availability"] = stock === 0 ? "Out of stock" : stock <= 4 ? "Few left" : "In stock";
+  const conditionNote =
+    product.condition === "New"
+      ? "Brand new and sealed, sold with the manufacturer's packaging."
+      : product.condition === "UK Used"
+        ? "UK used, inspected and tested by the store, in clean working condition."
+        : "Pre-owned locally, tested by the store, with normal signs of use.";
+  return {
+    description: `The ${product.name} by ${product.brand} is available from ${store?.name ?? "a Robinson Plaza store"} at Robinson Plaza, Warri. ${conditionNote} Visit the store or contact the seller on WhatsApp to confirm colour options, availability and delivery before you buy.`,
+    highlights: [
+      `${product.condition} condition`,
+      product.negotiable ? "Price is negotiable with the seller" : "Fixed price",
+      `Sold by ${store?.name ?? "a verified store"}`,
+      "Pick up in-store or arrange delivery",
+    ],
+    specifications: [
+      { label: "Brand", value: product.brand },
+      { label: "Condition", value: product.condition },
+      { label: "Category", value: getCategoryLabel(product.category) },
+      ...(productSpecs[product.id] ?? categorySpecs[product.category] ?? []),
+    ],
+    availability,
+    stock,
+    warranty: product.condition === "New" ? "Store warranty — confirm terms with the seller" : "7-day store inspection window",
+  };
 }
