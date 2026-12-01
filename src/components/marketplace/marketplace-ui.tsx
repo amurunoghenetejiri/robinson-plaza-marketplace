@@ -38,6 +38,7 @@ import {
   Store,
   Trash2,
   Truck,
+  User,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -130,7 +131,6 @@ function HeaderSearch() {
 
   return (
     <form className="marketplace-search" onSubmit={handleSubmit} role="search">
-      <Search aria-hidden="true" className="marketplace-search-icon" />
       <Input
         aria-label="Search products and stores"
         autoComplete="off"
@@ -198,11 +198,21 @@ function Header() {
             <MarketplaceLogo />
           </div>
           <div className="desktop-search"><HeaderSearch /></div>
-          <div className="marketplace-location"><MapPin aria-hidden="true" /><span>Warri, Delta State</span></div>
           <div className="marketplace-quick-links">
-            <Link to="/stores"><Store aria-hidden="true" /><span>Stores</span></Link>
-            <Link to="/wishlist"><Heart aria-hidden="true" /><span>Wishlist</span><small>{wishlist.length}</small></Link>
-            <Link to="/cart"><ShoppingCart aria-hidden="true" /><span>Cart</span><small>{cartCount}</small></Link>
+            <Link to="/wishlist" className="header-action" aria-label="Wishlist">
+              <Heart aria-hidden="true" />
+              <span>Wishlist</span>
+              {wishlist.length > 0 && <small>{wishlist.length}</small>}
+            </Link>
+            <Link to="/cart" className="header-action" aria-label="Cart">
+              <ShoppingCart aria-hidden="true" />
+              <span>Cart</span>
+              {cartCount > 0 && <small>{cartCount}</small>}
+            </Link>
+            <Link to="/help" className="header-action header-profile" aria-label="Account">
+              <User aria-hidden="true" />
+              <span>Account</span>
+            </Link>
           </div>
           <Button aria-label={searchOpen ? "Close search" : "Search products"} className="mobile-search-link" onClick={() => setSearchOpen((open) => !open)} size="icon" variant="ghost"><Search aria-hidden="true" /></Button>
         </div>
@@ -214,28 +224,31 @@ function Header() {
             <summary><Grid2X2 aria-hidden="true" /> All Categories <ChevronDown aria-hidden="true" /></summary>
             <div className="category-menu-popover">
               <Link to="/electronics"><Laptop aria-hidden="true" className="category-icon" />Electronics</Link>
-              {categories.filter((category) => category.slug !== "more").map((category) => (
-                <Link key={category.slug} params={{ category: category.slug }} to="/category/$category">
-                  <CategoryIcon className="category-icon" slug={category.slug} />{category.label}
-                </Link>
-              ))}
+              <Link params={{ category: "phones" }} to="/category/$category"><Smartphone aria-hidden="true" className="category-icon" />Phones</Link>
+              <Link params={{ category: "laptops" }} to="/category/$category"><Laptop aria-hidden="true" className="category-icon" />Laptops</Link>
+              <Link params={{ category: "desktops" }} to="/category/$category"><Monitor aria-hidden="true" className="category-icon" />Desktops</Link>
+              <Link params={{ category: "accessories" }} to="/category/$category"><Headphones aria-hidden="true" className="category-icon" />Accessories</Link>
+              <div className="category-menu-divider" />
+              <Link params={{ collection: "uk-used" }} to="/collections/$collection"><BadgeCheck aria-hidden="true" className="category-icon" />UK Used Products</Link>
+              <Link params={{ collection: "secondhand" }} to="/collections/$collection"><RotateCcw aria-hidden="true" className="category-icon" />Secondhand Products</Link>
             </div>
           </details>
           <Link activeOptions={{ exact: true }} activeProps={{ className: "nav-active" }} to="/"><House aria-hidden="true" /> Home</Link>
           <Link activeProps={{ className: "nav-active" }} to="/stores"><Store aria-hidden="true" /> Stores</Link>
-          <Link params={{ collection: "deals" }} to="/collections/$collection"><Gift aria-hidden="true" /> Deals</Link>
-          <Link params={{ collection: "flash-sales" }} to="/collections/$collection"><Flame aria-hidden="true" /> Flash Sales</Link>
-          <Link to="/about"><BadgeCheck aria-hidden="true" /> About</Link>
-          <Link to="/contact"><Mail aria-hidden="true" /> Contact</Link>
+          <Link params={{ collection: "deals" }} activeProps={{ className: "nav-active" }} to="/collections/$collection"><Gift aria-hidden="true" /> Deals</Link>
+          <Link params={{ collection: "flash-sales" }} activeProps={{ className: "nav-active" }} to="/collections/$collection"><Flame aria-hidden="true" /> Flash Sales</Link>
+          <Link activeProps={{ className: "nav-active" }} to="/about"><BadgeCheck aria-hidden="true" /> About</Link>
+          <Link activeProps={{ className: "nav-active" }} to="/contact"><Mail aria-hidden="true" /> Contact</Link>
         </div>
       </nav>
       {menuOpen && (
         <nav aria-label="Mobile navigation" className="mobile-menu-panel">
           <Link onClick={() => setMenuOpen(false)} to="/products">All products</Link>
           <Link onClick={() => setMenuOpen(false)} to="/stores">Stores</Link>
-          <Link onClick={() => setMenuOpen(false)} params={{ collection: "uk-used" }} to="/collections/$collection">UK used</Link>
-          <Link onClick={() => setMenuOpen(false)} params={{ collection: "secondhand" }} to="/collections/$collection">Secondhand</Link>
-          <Link onClick={() => setMenuOpen(false)} params={{ collection: "new-arrivals" }} to="/collections/$collection">New arrivals</Link>
+          <Link onClick={() => setMenuOpen(false)} params={{ collection: "uk-used" }} to="/collections/$collection">UK Used Products</Link>
+          <Link onClick={() => setMenuOpen(false)} params={{ collection: "secondhand" }} to="/collections/$collection">Secondhand Products</Link>
+          <Link onClick={() => setMenuOpen(false)} params={{ collection: "deals" }} to="/collections/$collection">Deals</Link>
+          <Link onClick={() => setMenuOpen(false)} params={{ collection: "flash-sales" }} to="/collections/$collection">Flash Sales</Link>
           <Link onClick={() => setMenuOpen(false)} to="/help">Help centre</Link>
         </nav>
       )}
@@ -603,26 +616,82 @@ export function ProductDetailPage({ productId }: { productId: string }) {
   };
   return (
     <div className="product-detail-page">
-      <div className="detail-breadcrumb"><Link to="/">Home</Link><ChevronRight aria-hidden="true" /><Link to="/products">Products</Link><ChevronRight aria-hidden="true" /><span>{product.name}</span></div>
+      <nav className="detail-breadcrumb" aria-label="Breadcrumb">
+        <Link to="/">Home</Link>
+        <ChevronRight aria-hidden="true" />
+        <Link to="/products">Products</Link>
+        <ChevronRight aria-hidden="true" />
+        <span>{product.name}</span>
+      </nav>
+
       <div className="product-detail-layout">
-        <div className="product-detail-image-wrap"><img alt={product.name} className="product-detail-image" src={product.image} /></div>
-        <div className="product-detail-copy">
-          <p className="eyebrow">{product.brand} · {product.condition}</p>
-          <h1>{product.name}</h1>
-          <div className="detail-rating"><span><Star aria-hidden="true" /> {product.rating.toFixed(1)}</span><span>{product.reviews.toLocaleString()} reviews</span><span>{product.views.toLocaleString()} views</span></div>
-          <div className="detail-price"><strong>{formatNaira(product.price)}</strong>{product.oldPrice !== undefined && <del>{formatNaira(product.oldPrice)}</del>}{product.discount !== undefined && <span>-{product.discount}%</span>}</div>
-          <div className="detail-tags">{product.negotiable && <span className="negotiable-tag">Negotiable</span>}<span className="condition-tag">{product.condition}</span></div>
-          <p className="product-detail-description">{product.name} from {store?.name ?? "Robinson Plaza"}. Review the listed condition, price and seller before making a purchase.</p>
-          {store && <Link className="seller-row" params={{ slug: store.slug }} to="/store/$slug"><span className="store-avatar">{store.initials}</span><span><strong>Sold by {store.name}</strong><small><Star aria-hidden="true" /> {store.rating.toFixed(1)} · {store.reviews.toLocaleString()} reviews</small></span><ChevronRight aria-hidden="true" /></Link>}
-          <div className="detail-actions">
-            <div className="quantity-control"><Button aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))} size="icon" variant="outline"><Minus /></Button><span aria-live="polite">{quantity}</span><Button aria-label="Increase quantity" onClick={() => setQuantity((value) => value + 1)} size="icon" variant="outline"><Plus /></Button></div>
-            <Button className="detail-add-button" onClick={addProduct}>{added ? <Check /> : <ShoppingCart />}{added ? "Added to Cart" : "Add to Cart"}</Button>
-            <Button aria-label={saved ? "Remove from wishlist" : "Save to wishlist"} onClick={() => toggleWishlist(product.id)} size="icon" variant="outline"><Heart className={saved ? "saved-heart" : ""} /></Button>
+        <div className="product-detail-gallery">
+          <div className="product-detail-image-wrap">
+            {product.discount !== undefined && <span className="product-discount detail-discount">-{product.discount}%</span>}
+            <img alt={product.name} className="product-detail-image" src={product.image} />
           </div>
-          <p className="detail-note"><ShieldCheck aria-hidden="true" /> This Phase 1 catalogue is for browsing. Checkout is not active.</p>
+        </div>
+
+        <div className="product-detail-copy">
+          <div className="detail-brand-row">
+            <span className="detail-brand">{product.brand}</span>
+            <span className="condition-tag">{product.condition}</span>
+            {product.negotiable && <span className="negotiable-tag">Negotiable</span>}
+          </div>
+          <h1>{product.name}</h1>
+          <div className="detail-rating">
+            <span className="detail-stars"><Star aria-hidden="true" /> {product.rating.toFixed(1)}</span>
+            <span>{product.reviews.toLocaleString()} reviews</span>
+            <span className="detail-dot">·</span>
+            <span>{product.views.toLocaleString()} views</span>
+          </div>
+
+          <div className="detail-price-block">
+            <strong className="detail-price-main">{formatNaira(product.price)}</strong>
+            {product.oldPrice !== undefined && <del className="detail-price-old">{formatNaira(product.oldPrice)}</del>}
+            {product.discount !== undefined && <span className="detail-price-off">Save {product.discount}%</span>}
+          </div>
+
+          <p className="product-detail-description">
+            {product.name} listed by {store?.name ?? "a Robinson Plaza store"}. Check condition, price and seller details before arranging a purchase.
+          </p>
+
+          {store && (
+            <Link className="seller-card" params={{ slug: store.slug }} to="/store/$slug">
+              <span className="store-avatar">{store.initials}</span>
+              <span className="seller-card-text">
+                <strong>Sold by {store.name}</strong>
+                <small><Star aria-hidden="true" /> {store.rating.toFixed(1)} · {store.reviews.toLocaleString()} reviews</small>
+              </span>
+              <ChevronRight aria-hidden="true" className="seller-card-chevron" />
+            </Link>
+          )}
+
+          <div className="detail-actions">
+            <div className="quantity-control" aria-label="Quantity">
+              <Button aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))} size="icon" variant="outline"><Minus /></Button>
+              <span aria-live="polite">{quantity}</span>
+              <Button aria-label="Increase quantity" onClick={() => setQuantity((value) => value + 1)} size="icon" variant="outline"><Plus /></Button>
+            </div>
+            <Button className="detail-add-button" onClick={addProduct}>
+              {added ? <Check /> : <ShoppingCart />}
+              {added ? "Added to Cart" : "Add to Cart"}
+            </Button>
+            <Button aria-label={saved ? "Remove from wishlist" : "Save to wishlist"} className={`detail-wish-btn${saved ? " is-saved" : ""}`} onClick={() => toggleWishlist(product.id)} size="icon" variant="outline">
+              <Heart />
+            </Button>
+          </div>
+
+          <p className="detail-note"><ShieldCheck aria-hidden="true" /> This Phase 1 catalogue is for browsing. Checkout is not active yet.</p>
         </div>
       </div>
-      {related.length > 0 && <section className="home-section"><SectionHeading title="More in this category" /><ProductGrid items={related} /></section>}
+
+      {related.length > 0 && (
+        <section className="home-section detail-related">
+          <SectionHeading title="More in this category" />
+          <ProductGrid items={related} />
+        </section>
+      )}
     </div>
   );
 }
