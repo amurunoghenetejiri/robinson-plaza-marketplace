@@ -1,1 +1,673 @@
-SEE_ARTIFACT
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import {
+  ArrowDownWideNarrow,
+  ArrowRight,
+  BadgeCheck,
+  BookOpen,
+  Blend,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  CircleHelp,
+  Clock3,
+  Dumbbell,
+  Flame,
+  Gift,
+  Grid2X2,
+  Headphones,
+  Heart,
+  House,
+  Laptop,
+  Mail,
+  MapPin,
+  Menu,
+  Minus,
+  Monitor,
+  Plus,
+  RotateCcw,
+  Search,
+  ShieldCheck,
+  Shirt,
+  ShoppingBag,
+  ShoppingCart,
+  Smartphone,
+  Sparkles,
+  Star,
+  Store,
+  Trash2,
+  Truck,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  categories,
+  emptyProductFilters,
+  filterProducts,
+  formatNaira,
+  getProduct,
+  getStore,
+  products,
+  stores,
+  type MarketplaceProduct,
+  type MarketplaceStore,
+  type ProductFilters,
+} from "@/lib/marketplace-data";
+import { useMarketplace } from "@/components/marketplace/marketplace-provider";
+import plazaHero from "@/assets/robinson-plaza-hero.webp";
+import { FloatingCartFab } from "@/components/marketplace/floating-cart-fab";
+
+const categoryIcons: Record<string, LucideIcon> = {
+  phones: Smartphone,
+  laptops: Laptop,
+  desktops: Monitor,
+  accessories: Headphones,
+  fashion: Shirt,
+  beauty: Sparkles,
+  "home-living": House,
+  gaming: Blend,
+  appliances: Grid2X2,
+  sports: Dumbbell,
+  "books-stationery": BookOpen,
+  more: Grid2X2,
+};
+
+function CategoryIcon({ slug, className }: { slug: string; className?: string }) {
+  const Icon = categoryIcons[slug] ?? Grid2X2;
+  return <Icon aria-hidden="true" className={className} />;
+}
+
+export function MarketplaceLogo({ compact = false }: { compact?: boolean }) {
+  return (
+    <Link to="/" aria-label="Robinson Plaza home" className="marketplace-logo">
+      <span className="marketplace-logo-mark">
+        <ShoppingBag aria-hidden="true" />
+        <span aria-hidden="true">R</span>
+      </span>
+      {!compact && (
+        <span className="marketplace-logo-type">
+          <strong>ROBINSON</strong>
+          <strong>PLAZA</strong>
+        </span>
+      )}
+    </Link>
+  );
+}
+
+function HeaderSearch() {
+  const navigate = useNavigate();
+  const { searchHistory, searchQuery, setSearchQuery, rememberSearch } = useMarketplace();
+  const [value, setValue] = useState(searchQuery);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => setValue(searchQuery), [searchQuery]);
+
+  const matchingProducts = value.trim()
+    ? products
+        .filter((product) => `${product.name} ${product.brand}`.toLowerCase().includes(value.trim().toLowerCase()))
+        .slice(0, 3)
+    : [];
+  const matchingStores = value.trim()
+    ? stores.filter((store) => store.name.toLowerCase().includes(value.trim().toLowerCase())).slice(0, 2)
+    : [];
+
+  const search = (query: string) => {
+    setValue(query);
+    setSearchQuery(query);
+    rememberSearch(query);
+    setOpen(false);
+    navigate({ to: "/search" });
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    search(value.trim());
+  };
+
+  return (
+    <form className="marketplace-search" onSubmit={handleSubmit} role="search">
+      <Search aria-hidden="true" className="marketplace-search-icon" />
+      <Input
+        aria-label="Search products and stores"
+        autoComplete="off"
+        onBlur={() => window.setTimeout(() => setOpen(false), 120)}
+        onChange={(event) => setValue(event.target.value)}
+        onFocus={() => setOpen(true)}
+        placeholder="Search products, stores and more..."
+        value={value}
+      />
+      <Button aria-label="Search" className="marketplace-search-submit" size="icon" type="submit">
+        <Search />
+      </Button>
+      {open && (matchingProducts.length > 0 || matchingStores.length > 0 || (!value && searchHistory.length > 0)) && (
+        <div className="marketplace-search-popover">
+          {matchingProducts.length > 0 && <p className="marketplace-search-label">Products</p>}
+          {matchingProducts.map((product) => (
+            <button key={product.id} className="marketplace-search-option" onMouseDown={(event) => event.preventDefault()} onClick={() => search(product.name)} type="button">
+              <Search aria-hidden="true" />
+              <span>{product.name}</span>
+              <ChevronRight aria-hidden="true" />
+            </button>
+          ))}
+          {matchingStores.length > 0 && <p className="marketplace-search-label">Stores</p>}
+          {matchingStores.map((store) => (
+            <Link
+              key={store.id}
+              className="marketplace-search-option"
+              onClick={() => setOpen(false)}
+              onMouseDown={(event) => event.preventDefault()}
+              params={{ slug: store.slug }}
+              to="/store/$slug"
+            >
+              <Store aria-hidden="true" />
+              <span>{store.name}</span>
+              <ChevronRight aria-hidden="true" />
+            </Link>
+          ))}
+          {!value && searchHistory.length > 0 && <p className="marketplace-search-label">Recent searches</p>}
+          {!value && searchHistory.map((query) => (
+            <button key={query} className="marketplace-search-option" onMouseDown={(event) => event.preventDefault()} onClick={() => search(query)} type="button">
+              <Clock3 aria-hidden="true" />
+              <span>{query}</span>
+              <ChevronRight aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
+    </form>
+  );
+}
+
+function Header() {
+  const { cartCount, wishlist } = useMarketplace();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  return (
+    <header className="marketplace-header">
+      <div className="marketplace-topbar">
+        <div className="marketplace-topbar-inner">
+          <div className="marketplace-brand-row">
+            <Button aria-label={menuOpen ? "Close menu" : "Open menu"} className="mobile-menu-toggle" onClick={() => setMenuOpen((open) => !open)} size="icon" variant="ghost">
+              {menuOpen ? <X /> : <Menu />}
+            </Button>
+            <MarketplaceLogo />
+          </div>
+          <div className="desktop-search"><HeaderSearch /></div>
+          <div className="marketplace-location"><MapPin aria-hidden="true" /><span>Warri, Delta State</span></div>
+          <div className="marketplace-quick-links">
+            <Link to="/stores"><Store aria-hidden="true" /><span>Stores</span></Link>
+            <Link to="/wishlist"><Heart aria-hidden="true" /><span>Wishlist</span><small>{wishlist.length}</small></Link>
+            <Link to="/cart"><ShoppingCart aria-hidden="true" /><span>Cart</span><small>{cartCount}</small></Link>
+          </div>
+          <Button aria-label={searchOpen ? "Close search" : "Search products"} className="mobile-search-link" onClick={() => setSearchOpen((open) => !open)} size="icon" variant="ghost"><Search aria-hidden="true" /></Button>
+        </div>
+      </div>
+      {searchOpen && <div className="mobile-search-row"><HeaderSearch /></div>}
+      <nav aria-label="Main navigation" className="marketplace-nav">
+        <div className="marketplace-nav-inner">
+          <details className="all-categories-menu">
+            <summary><Grid2X2 aria-hidden="true" /> All Categories <ChevronDown aria-hidden="true" /></summary>
+            <div className="category-menu-popover">
+              <Link to="/electronics"><Laptop aria-hidden="true" className="category-icon" />Electronics</Link>
+              {categories.filter((category) => category.slug !== "more").map((category) => (
+                <Link key={category.slug} params={{ category: category.slug }} to="/category/$category">
+                  <CategoryIcon className="category-icon" slug={category.slug} />{category.label}
+                </Link>
+              ))}
+            </div>
+          </details>
+          <Link activeOptions={{ exact: true }} activeProps={{ className: "nav-active" }} to="/"><House aria-hidden="true" /> Home</Link>
+          <Link activeProps={{ className: "nav-active" }} to="/stores"><Store aria-hidden="true" /> Stores</Link>
+          <Link params={{ collection: "deals" }} to="/collections/$collection"><Gift aria-hidden="true" /> Deals</Link>
+          <Link params={{ collection: "flash-sales" }} to="/collections/$collection"><Flame aria-hidden="true" /> Flash Sales</Link>
+          <Link to="/about"><BadgeCheck aria-hidden="true" /> About</Link>
+          <Link to="/contact"><Mail aria-hidden="true" /> Contact</Link>
+        </div>
+      </nav>
+      {menuOpen && (
+        <nav aria-label="Mobile navigation" className="mobile-menu-panel">
+          <Link onClick={() => setMenuOpen(false)} to="/products">All products</Link>
+          <Link onClick={() => setMenuOpen(false)} to="/stores">Stores</Link>
+          <Link onClick={() => setMenuOpen(false)} params={{ collection: "uk-used" }} to="/collections/$collection">UK used</Link>
+          <Link onClick={() => setMenuOpen(false)} params={{ collection: "secondhand" }} to="/collections/$collection">Secondhand</Link>
+          <Link onClick={() => setMenuOpen(false)} params={{ collection: "new-arrivals" }} to="/collections/$collection">New arrivals</Link>
+          <Link onClick={() => setMenuOpen(false)} to="/help">Help centre</Link>
+        </nav>
+      )}
+    </header>
+  );
+}
+
+function MobileNavigation() {
+  const { cartCount } = useMarketplace();
+  return (
+    <nav aria-label="Mobile shortcuts" className="mobile-bottom-nav">
+      <Link activeOptions={{ exact: true }} activeProps={{ className: "mobile-nav-active" }} to="/"><House aria-hidden="true" /><span>Home</span></Link>
+      <Link activeProps={{ className: "mobile-nav-active" }} to="/stores"><Store aria-hidden="true" /><span>Stores</span></Link>
+      <Link activeProps={{ className: "mobile-nav-active" }} to="/cart"><span className="mobile-nav-icon"><ShoppingCart aria-hidden="true" />{cartCount > 0 && <small>{cartCount}</small>}</span><span>Cart</span></Link>
+      <Link activeProps={{ className: "mobile-nav-active" }} to="/wishlist"><Heart aria-hidden="true" /><span>Saved</span></Link>
+    </nav>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="marketplace-footer">
+      <div className="marketplace-footer-inner">
+        <div className="footer-brand">
+          <MarketplaceLogo />
+          <p>Discover stores and everyday finds from Robinson Plaza, Warri.</p>
+          <span><MapPin aria-hidden="true" /> Warri, Delta State, Nigeria</span>
+        </div>
+        <div className="footer-column"><strong>Discover</strong><Link to="/products">All products</Link><Link to="/stores">Stores</Link><Link params={{ collection: "deals" }} to="/collections/$collection">Deals</Link><Link params={{ collection: "new-arrivals" }} to="/collections/$collection">New arrivals</Link></div>
+        <div className="footer-column"><strong>About Robinson Plaza</strong><Link to="/about">About us</Link><Link to="/contact">Contact</Link><Link to="/delivery">Delivery information</Link><Link to="/returns">Returns</Link></div>
+        <div className="footer-column"><strong>Help & policies</strong><Link to="/help">Help centre</Link><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link><Link to="/help">Shopping questions</Link></div>
+      </div>
+      <div className="marketplace-footer-bottom">© 2026 Robinson Plaza · Sample listings are for demonstration.</div>
+    </footer>
+  );
+}
+
+export function MarketplaceLayout({ children }: { children: ReactNode }) {
+  return (
+    <div className="marketplace-shell">
+      <Header />
+      <main className="marketplace-main">{children}</main>
+      <Footer />
+      <MobileNavigation />
+      <FloatingCartFab />
+    </div>
+  );
+}
+
+function SectionHeading({ title, link }: { title: string; link?: ReactNode }) {
+  return (
+    <div className="section-heading">
+      <h2>{title}</h2>
+      {link && <span className="section-heading-link">{link}</span>}
+    </div>
+  );
+}
+
+function CategoryShortcuts() {
+  return (
+    <div className="category-shortcuts" aria-label="Shop by category">
+      {categories.filter((category) => category.slug !== "more").map((category) => (
+        <Link key={category.slug} className="category-shortcut" params={{ category: category.slug }} to="/category/$category">
+          <CategoryIcon className="category-icon" slug={category.slug} />
+          <span>{category.label}</span>
+        </Link>
+      ))}
+      <Link className="category-shortcut" to="/products"><Grid2X2 aria-hidden="true" className="category-icon" /><span>More Categories</span></Link>
+    </div>
+  );
+}
+
+function StoreCard({ store }: { store: MarketplaceStore }) {
+  return (
+    <article className="store-card">
+          <Link className="store-card-main" params={{ slug: store.slug }} to="/store/$slug">
+        <span className="store-avatar">{store.initials}</span>
+        <span className="store-card-copy">
+          <strong>{store.name} {store.verified && <BadgeCheck aria-label="Verified store" />}</strong>
+          <span className="store-rating"><Star aria-hidden="true" /> {store.rating.toFixed(1)} <small>({store.reviews.toLocaleString()} reviews)</small></span>
+          <span className="store-card-location"><MapPin aria-hidden="true" /> Robinson Plaza, Warri</span>
+        </span>
+      </Link>
+      <Link className="store-visit-link" params={{ slug: store.slug }} to="/store/$slug">Visit Store <ArrowRight aria-hidden="true" /></Link>
+      {store.topSeller && <span className="top-seller-badge">Top Seller</span>}
+    </article>
+  );
+}
+
+function ProductCard({ product, compact = false }: { product: MarketplaceProduct; compact?: boolean }) {
+  const { addToCart, toggleWishlist, wishlist } = useMarketplace();
+  const store = getStore(product.storeId);
+  const saved = wishlist.includes(product.id);
+
+  return (
+    <article className={`product-card${compact ? " product-card-compact" : ""}`}>
+      <div className="product-card-image-wrap">
+        <Link aria-label={`View ${product.name}`} className="product-card-image-link" params={{ productId: product.id }} to="/product/$productId">
+          <img alt={product.name} className="product-card-image" loading="lazy" src={product.image} />
+        </Link>
+        {product.discount !== undefined && <span className="product-discount">-{product.discount}%</span>}
+        <Button aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`} className={`product-favorite${saved ? " is-saved" : ""}`} onClick={() => toggleWishlist(product.id)} size="icon" title={saved ? "Remove from wishlist" : "Save to wishlist"} variant="ghost">
+          <Heart aria-hidden="true" />
+        </Button>
+        <Button aria-label={`Add ${product.name} to cart`} className="product-add-cart" onClick={() => addToCart(product)} size="icon" title="Add to cart" variant="secondary">
+          <ShoppingCart aria-hidden="true" />
+        </Button>
+      </div>
+      <div className="product-card-body">
+        <Link className="product-card-name" params={{ productId: product.id }} to="/product/$productId">{product.name}</Link>
+        {store && <Link className="product-card-store" params={{ slug: store.slug }} to="/store/$slug">{store.name}</Link>}
+        <div className="product-card-prices"><strong>{formatNaira(product.price)}</strong>{product.oldPrice !== undefined && <del>{formatNaira(product.oldPrice)}</del>}</div>
+        <div className="product-card-meta"><span className="product-rating"><Star aria-hidden="true" /> {product.rating.toFixed(1)}</span><span>({product.reviews})</span>{product.negotiable && <span className="negotiable-tag">Negotiable</span>}</div>
+        <span className="condition-tag">{product.condition}</span>
+      </div>
+    </article>
+  );
+}
+
+function ProductGrid({ items, emptyText = "No products match these filters." }: { items: MarketplaceProduct[]; emptyText?: string }) {
+  if (items.length === 0) {
+    return <div className="empty-results"><Search aria-hidden="true" /><p>{emptyText}</p><Link to="/products">Browse all products <ArrowRight aria-hidden="true" /></Link></div>;
+  }
+  return <div className="product-grid">{items.map((product) => <ProductCard key={product.id} product={product} />)}</div>;
+}
+
+function ProductShelf({ title, collection, items }: { title: string; collection: string; items: MarketplaceProduct[] }) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const scroll = (direction: -1 | 1) => {
+    const track = trackRef.current;
+    if (track) track.scrollBy({ left: direction * track.clientWidth * 0.78, behavior: "smooth" });
+  };
+
+  if (items.length === 0) return null;
+  return (
+    <section className="home-section product-shelf-section">
+      <SectionHeading title={title} link={<Link params={{ collection }} to="/collections/$collection">See all <ArrowRight aria-hidden="true" /></Link>} />
+      <div className="product-shelf-wrap">
+        <Button aria-label={`Scroll ${title} left`} className="product-shelf-arrow" onClick={() => scroll(-1)} size="icon" variant="outline"><ChevronLeft /></Button>
+        <div className="product-shelf-track" ref={trackRef}>{items.map((product) => <div className="product-shelf-item" key={product.id}><ProductCard compact product={product} /></div>)}</div>
+        <Button aria-label={`Scroll ${title} right`} className="product-shelf-arrow" onClick={() => scroll(1)} size="icon" variant="outline"><ChevronRight /></Button>
+      </div>
+    </section>
+  );
+}
+
+const heroSlides = [
+  { title: "Shop the Stores.", highlight: "All in One Place.", copy: "Discover products from stores at Robinson Plaza, Warri.", action: "Start Shopping", target: "/products" as const },
+  { title: "Find a new favourite.", highlight: "Shop local today.", copy: "Explore trusted stores and fresh picks in one marketplace.", action: "Explore Stores", target: "/stores" as const },
+  { title: "Everyday finds.", highlight: "Worth a closer look.", copy: "Browse new arrivals, popular products and current deals.", action: "See What's New", target: "/collections/$collection" as const },
+];
+
+function HeroBanner() {
+  const [slide, setSlide] = useState(0);
+  const current = heroSlides[slide] ?? {
+    title: "Shop the Stores.",
+    highlight: "All in One Place.",
+    copy: "Discover products from stores at Robinson Plaza, Warri.",
+    action: "Start Shopping",
+    target: "/products" as const,
+  };
+  return (
+    <section aria-label="Robinson Plaza featured shopping" className="plaza-hero">
+      <img alt="Robinson Plaza shops and shopping bags" className="plaza-hero-image" fetchPriority="high" src={plazaHero} />
+      <div className="plaza-hero-overlay" />
+      <div className="plaza-hero-copy">
+        <p className="plaza-hero-eyebrow"><MapPin aria-hidden="true" /> Robinson Plaza · Warri</p>
+        <h1>{current.title}<span>{current.highlight}</span></h1>
+        <p className="plaza-hero-description">{current.copy}</p>
+        {current.target === "/collections/$collection" ? (
+          <Link className="hero-action" params={{ collection: "new-arrivals" }} to={current.target}>{current.action}<ArrowRight aria-hidden="true" /></Link>
+        ) : (
+          <Link className="hero-action" to={current.target}>{current.action}<ArrowRight aria-hidden="true" /></Link>
+        )}
+      </div>
+      <div className="plaza-hero-controls">
+        <Button aria-label="Previous featured slide" onClick={() => setSlide((slide + heroSlides.length - 1) % heroSlides.length)} size="icon" variant="outline"><ChevronLeft /></Button>
+        <div className="hero-dots" aria-label={`Slide ${slide + 1} of ${heroSlides.length}`}>
+          {heroSlides.map((item, index) => <button key={item.action} aria-label={`Show slide ${index + 1}`} aria-current={index === slide} className={index === slide ? "hero-dot hero-dot-active" : "hero-dot"} onClick={() => setSlide(index)} type="button" />)}
+        </div>
+        <Button aria-label="Next featured slide" onClick={() => setSlide((slide + 1) % heroSlides.length)} size="icon" variant="outline"><ChevronRight /></Button>
+      </div>
+    </section>
+  );
+}
+
+function OfferBanner() {
+  const featured = products.find((product) => product.id === "jbl-live-660nc");
+  return (
+    <Link className="offer-banner" params={{ collection: "deals" }} to="/collections/$collection">
+      <span className="offer-banner-copy"><span>Limited-time picks</span><strong>Good finds.<br />Better prices.</strong><small>Explore current deals <ArrowRight aria-hidden="true" /></small></span>
+      {featured && <img alt="Headphones featured in current deals" loading="lazy" src={featured.image} />}
+    </Link>
+  );
+}
+
+export function HomePage() {
+  const topStores = stores.filter((store) => ["tech-world", "gadget-hub", "digital-zone", "fashion-plus"].includes(store.id));
+  const trending = [...products].sort((a, b) => b.views - a.views).slice(0, 6);
+  const newest = products.filter((product) => product.newlyAdded).slice(0, 6);
+  const bestSellers = products.filter((product) => product.bestSeller).slice(0, 8);
+  const deals = [...products].filter((product) => (product.discount ?? 0) > 0).sort((a, b) => (b.discount ?? 0) - (a.discount ?? 0)).slice(0, 8);
+  const flashSales = products.filter((product) => (product.discount ?? 0) >= 15).slice(0, 8);
+  const recommended = [...products].filter((product) => product.rating >= 4.7).sort((a, b) => b.rating - a.rating).slice(0, 8);
+  const nearby = products.filter((product) => getStore(product.storeId)?.location === "Robinson Plaza, Warri").slice(0, 8);
+  return (
+    <div className="home-page">
+      <HeroBanner />
+      <CategoryShortcuts />
+      <section className="home-section">
+        <div className="home-feature-grid">
+          <div className="home-store-shelf">
+            <SectionHeading title="Top Rated Stores" link={<Link to="/stores">View all stores <ArrowRight aria-hidden="true" /></Link>} />
+            <div className="store-card-grid">{topStores.map((store) => <StoreCard key={store.id} store={store} />)}</div>
+          </div>
+          <OfferBanner />
+        </div>
+      </section>
+      <section className="home-section">
+        <SectionHeading title="Trending Products" link={<Link to="/products">View all products <ArrowRight aria-hidden="true" /></Link>} />
+        <ProductGrid items={trending} />
+      </section>
+      <section className="home-section">
+        <SectionHeading title="Just Added" link={<Link params={{ collection: "new-arrivals" }} to="/collections/$collection">See all new arrivals <ArrowRight aria-hidden="true" /></Link>} />
+        <ProductGrid items={newest} />
+      </section>
+      <ProductShelf collection="best-sellers" items={bestSellers} title="Best Sellers" />
+      <ProductShelf collection="recommended" items={recommended} title="Recommended Products" />
+      <ProductShelf collection="deals" items={deals} title="Special Discounts" />
+      <ProductShelf collection="flash-sales" items={flashSales} title="Flash Sale Picks" />
+      <ProductShelf collection="near-you" items={nearby} title="Products Near You" />
+      <section className="trust-strip" aria-label="Marketplace information">
+        <div><Truck aria-hidden="true" /><span><strong>Shop in one place</strong><small>Explore stores across the plaza</small></span></div>
+        <div><ShieldCheck aria-hidden="true" /><span><strong>Know the seller</strong><small>Browse each store's details</small></span></div>
+        <div><RotateCcw aria-hidden="true" /><span><strong>Clear product details</strong><small>Check condition and pricing</small></span></div>
+      </section>
+    </div>
+  );
+}
+
+type SortOrder = "recommended" | "newest" | "price-low" | "price-high" | "rating";
+
+export function ProductCatalogPage({ title = "All Products", description = "Browse products from stores at Robinson Plaza.", initialFilters, productList }: { title?: string; description?: string; initialFilters?: Partial<ProductFilters>; productList?: MarketplaceProduct[] }) {
+  const { searchQuery } = useMarketplace();
+  const [filters, setFilters] = useState<ProductFilters>({ ...emptyProductFilters, ...initialFilters });
+  const [sortOrder, setSortOrder] = useState<SortOrder>("recommended");
+  const initialCategory = initialFilters?.category;
+
+  useEffect(() => {
+    setFilters((current) => ({ ...current, query: searchQuery }));
+  }, [searchQuery]);
+
+  useEffect(() => {
+    if (initialCategory) setFilters((current) => ({ ...current, category: initialCategory }));
+  }, [initialCategory]);
+
+  const source = productList ?? products;
+  const filtered = filterProducts(source, filters);
+  const visibleProducts = useMemo(() => {
+    const result = [...filtered];
+    if (sortOrder === "newest") result.sort((a, b) => Number(b.newlyAdded) - Number(a.newlyAdded) || b.views - a.views);
+    if (sortOrder === "price-low") result.sort((a, b) => a.price - b.price);
+    if (sortOrder === "price-high") result.sort((a, b) => b.price - a.price);
+    if (sortOrder === "rating") result.sort((a, b) => b.rating - a.rating);
+    return result;
+  }, [filtered, sortOrder]);
+
+  const brands = [...new Set(source.map((product) => product.brand))].sort((a, b) => a.localeCompare(b));
+  const clearFilters = () => setFilters({ ...emptyProductFilters, ...(initialCategory ? { category: initialCategory } : {}) });
+
+  return (
+    <div className="listing-page">
+      <div className="page-intro"><div><p className="eyebrow">Robinson Plaza marketplace</p><h1>{title}</h1><p>{description}</p></div><Link className="breadcrumb-link" to="/"><House aria-hidden="true" /> Home <ChevronRight aria-hidden="true" /> {title}</Link></div>
+      <div className="catalog-toolbar"><span><strong>{visibleProducts.length}</strong> products</span><label className="sort-control"><ArrowDownWideNarrow aria-hidden="true" /><span>Sort by</span><select aria-label="Sort products" onChange={(event) => setSortOrder(event.target.value as SortOrder)} value={sortOrder}><option value="recommended">Recommended</option><option value="newest">Newest</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="rating">Top rated</option></select></label></div>
+      <details className="filter-panel">
+        <summary><span><Search aria-hidden="true" /> Filter products</span><ChevronDown aria-hidden="true" /></summary>
+        <div className="filter-fields">
+          <label>Category<select aria-label="Filter by category" onChange={(event) => setFilters((current) => ({ ...current, category: event.target.value }))} value={filters.category}><option value="">All categories</option>{categories.filter((category) => category.slug !== "more").map((category) => <option key={category.slug} value={category.slug}>{category.label}</option>)}</select></label>
+          <label>Brand<select aria-label="Filter by brand" onChange={(event) => setFilters((current) => ({ ...current, brand: event.target.value }))} value={filters.brand}><option value="">All brands</option>{brands.map((brand) => <option key={brand} value={brand}>{brand}</option>)}</select></label>
+          <label>Condition<select aria-label="Filter by condition" onChange={(event) => setFilters((current) => ({ ...current, condition: event.target.value }))} value={filters.condition}><option value="">All conditions</option><option>New</option><option>UK Used</option><option>Secondhand</option></select></label>
+          <label>Store<select aria-label="Filter by store" onChange={(event) => setFilters((current) => ({ ...current, store: event.target.value }))} value={filters.store}><option value="">All stores</option>{stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}</select></label>
+          <label>Minimum price<input aria-label="Minimum price" inputMode="numeric" min="0" onChange={(event) => setFilters((current) => ({ ...current, minPrice: event.target.value ? Number(event.target.value) : null }))} placeholder="₦ 0" type="number" value={filters.minPrice ?? ""} /></label>
+          <label>Maximum price<input aria-label="Maximum price" inputMode="numeric" min="0" onChange={(event) => setFilters((current) => ({ ...current, maxPrice: event.target.value ? Number(event.target.value) : null }))} placeholder="No limit" type="number" value={filters.maxPrice ?? ""} /></label>
+          <label>Minimum rating<select aria-label="Filter by rating" onChange={(event) => setFilters((current) => ({ ...current, rating: Number(event.target.value) }))} value={filters.rating}><option value="0">All ratings</option><option value="4">4 stars & up</option><option value="4.5">4.5 stars & up</option><option value="4.8">4.8 stars & up</option></select></label>
+          <label className="filter-checkbox"><input checked={filters.negotiable} onChange={(event) => setFilters((current) => ({ ...current, negotiable: event.target.checked }))} type="checkbox" /> Negotiable</label>
+          <label className="filter-checkbox"><input checked={filters.discount} onChange={(event) => setFilters((current) => ({ ...current, discount: event.target.checked }))} type="checkbox" /> On sale</label>
+          <Button className="clear-filters" onClick={clearFilters} type="button" variant="outline">Clear filters</Button>
+        </div>
+      </details>
+      <ProductGrid items={visibleProducts} />
+    </div>
+  );
+}
+
+export function StoreDirectoryPage() {
+  const orderedStores = [...stores].sort((a, b) => b.rating - a.rating);
+  return (
+    <div className="listing-page">
+      <div className="page-intro"><div><p className="eyebrow">Meet the marketplace</p><h1>Stores at Robinson Plaza</h1><p>Browse verified stores and discover what each one has to offer.</p></div><Link className="breadcrumb-link" to="/"><House aria-hidden="true" /> Home <ChevronRight aria-hidden="true" /> Stores</Link></div>
+      <div className="store-directory-stats"><span><Store aria-hidden="true" /><strong>{stores.length}</strong> stores</span><span><BadgeCheck aria-hidden="true" /><strong>{stores.filter((store) => store.verified).length}</strong> verified</span><span><MapPin aria-hidden="true" /> Robinson Plaza, Warri</span></div>
+      <div className="store-directory-grid">{orderedStores.map((store) => <StoreCard key={store.id} store={store} />)}</div>
+    </div>
+  );
+}
+
+export function StorefrontPage({ storeSlug }: { storeSlug: string }) {
+  const store = stores.find((item) => item.slug === storeSlug);
+  const [following, setFollowing] = useState(false);
+  if (!store) return <EmptyPage title="Store not found" description="This store is not available in the sample marketplace." />;
+  const storeProducts = products.filter((product) => product.storeId === store.id);
+  return (
+    <div className="storefront-page">
+      <div className="storefront-banner"><div className="store-avatar storefront-avatar">{store.initials}</div><div className="storefront-info"><p className="eyebrow">Robinson Plaza vendor</p><h1>{store.name} {store.verified && <BadgeCheck aria-label="Verified store" />}</h1><p>{store.description}</p><div className="store-rating"><Star aria-hidden="true" /> {store.rating.toFixed(1)} <span>({store.reviews.toLocaleString()} reviews)</span></div><div className="storefront-location"><MapPin aria-hidden="true" /> {store.location}</div></div><Button onClick={() => setFollowing((current) => !current)} variant={following ? "outline" : "default"}>{following ? <Check /> : <Heart />}{following ? "Following" : "Follow Store"}</Button></div>
+      <div className="storefront-service-row"><span><Store aria-hidden="true" />{store.productCount} listed products</span><span><BadgeCheck aria-hidden="true" />{store.verified ? "Verified store" : "Marketplace store"}</span><span><MapPin aria-hidden="true" />Robinson Plaza, Warri</span></div>
+      <div className="home-section"><SectionHeading title={`${store.name} products`} /><ProductGrid items={storeProducts} emptyText="This store has no sample products yet." /></div>
+    </div>
+  );
+}
+
+export function ProductDetailPage({ productId }: { productId: string }) {
+  const product = getProduct(productId);
+  const [quantity, setQuantity] = useState(1);
+  const [added, setAdded] = useState(false);
+  const { addToCart, toggleWishlist, wishlist } = useMarketplace();
+  if (!product) return <EmptyPage title="Product not found" description="This product is not available in the sample catalogue." />;
+  const store = getStore(product.storeId);
+  const saved = wishlist.includes(product.id);
+  const related = products.filter((item) => item.id !== product.id && item.category === product.category).slice(0, 4);
+  const addProduct = () => {
+    addToCart(product, quantity);
+    setAdded(true);
+  };
+  return (
+    <div className="product-detail-page">
+      <div className="detail-breadcrumb"><Link to="/">Home</Link><ChevronRight aria-hidden="true" /><Link to="/products">Products</Link><ChevronRight aria-hidden="true" /><span>{product.name}</span></div>
+      <div className="product-detail-layout">
+        <div className="product-detail-image-wrap"><img alt={product.name} className="product-detail-image" src={product.image} /></div>
+        <div className="product-detail-copy">
+          <p className="eyebrow">{product.brand} · {product.condition}</p>
+          <h1>{product.name}</h1>
+          <div className="detail-rating"><span><Star aria-hidden="true" /> {product.rating.toFixed(1)}</span><span>{product.reviews.toLocaleString()} reviews</span><span>{product.views.toLocaleString()} views</span></div>
+          <div className="detail-price"><strong>{formatNaira(product.price)}</strong>{product.oldPrice !== undefined && <del>{formatNaira(product.oldPrice)}</del>}{product.discount !== undefined && <span>-{product.discount}%</span>}</div>
+          <div className="detail-tags">{product.negotiable && <span className="negotiable-tag">Negotiable</span>}<span className="condition-tag">{product.condition}</span></div>
+          <p className="product-detail-description">{product.name} from {store?.name ?? "Robinson Plaza"}. Review the listed condition, price and seller before making a purchase.</p>
+          {store && <Link className="seller-row" params={{ slug: store.slug }} to="/store/$slug"><span className="store-avatar">{store.initials}</span><span><strong>Sold by {store.name}</strong><small><Star aria-hidden="true" /> {store.rating.toFixed(1)} · {store.reviews.toLocaleString()} reviews</small></span><ChevronRight aria-hidden="true" /></Link>}
+          <div className="detail-actions">
+            <div className="quantity-control"><Button aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))} size="icon" variant="outline"><Minus /></Button><span aria-live="polite">{quantity}</span><Button aria-label="Increase quantity" onClick={() => setQuantity((value) => value + 1)} size="icon" variant="outline"><Plus /></Button></div>
+            <Button className="detail-add-button" onClick={addProduct}>{added ? <Check /> : <ShoppingCart />}{added ? "Added to Cart" : "Add to Cart"}</Button>
+            <Button aria-label={saved ? "Remove from wishlist" : "Save to wishlist"} onClick={() => toggleWishlist(product.id)} size="icon" variant="outline"><Heart className={saved ? "saved-heart" : ""} /></Button>
+          </div>
+          <p className="detail-note"><ShieldCheck aria-hidden="true" /> This Phase 1 catalogue is for browsing. Checkout is not active.</p>
+        </div>
+      </div>
+      {related.length > 0 && <section className="home-section"><SectionHeading title="More in this category" /><ProductGrid items={related} /></section>}
+    </div>
+  );
+}
+
+export function WishlistPage() {
+  const { wishlist } = useMarketplace();
+  const savedProducts = wishlist.map((productId) => getProduct(productId)).filter((product): product is MarketplaceProduct => product !== undefined);
+  return <div className="listing-page"><div className="page-intro"><div><p className="eyebrow">Your saved finds</p><h1>Wishlist</h1><p>Keep the products you want to revisit close by.</p></div><Heart aria-hidden="true" className="page-intro-icon" /></div><ProductGrid emptyText="Your wishlist is empty. Save products with the heart icon to find them here." items={savedProducts} /></div>;
+}
+
+export function CartPage() {
+  const { cart, setCartQuantity } = useMarketplace();
+  const items = Object.entries(cart).flatMap(([productId, quantity]) => {
+    const product = getProduct(productId);
+    return product ? [{ product, quantity }] : [];
+  });
+  const subtotal = items.reduce((total, item) => total + item.product.price * item.quantity, 0);
+  return (
+    <div className="cart-page">
+      <div className="page-intro"><div><p className="eyebrow">Your shopping list</p><h1>Your Cart <span>({items.reduce((count, item) => count + item.quantity, 0)} items)</span></h1><p>Review the products you have added from plaza stores.</p></div><ShoppingCart aria-hidden="true" className="page-intro-icon" /></div>
+      {items.length === 0 ? (
+        <div className="empty-results"><ShoppingCart aria-hidden="true" /><h2>Your cart is empty</h2><p>Explore the plaza catalogue and add something you like.</p><Link to="/products">Browse products <ArrowRight aria-hidden="true" /></Link></div>
+      ) : (
+        <div className="cart-layout">
+          <div className="cart-items">
+            {items.map(({ product, quantity }) => (
+              <article className="cart-item" key={product.id}>
+                <Link className="cart-item-image" params={{ productId: product.id }} to="/product/$productId"><img alt={product.name} src={product.image} /></Link>
+                <div className="cart-item-info"><Link params={{ productId: product.id }} to="/product/$productId">{product.name}</Link><span>{getStore(product.storeId)?.name}</span><strong>{formatNaira(product.price)}</strong></div>
+                <div className="cart-item-quantity"><Button aria-label={`Decrease ${product.name} quantity`} onClick={() => setCartQuantity(product.id, quantity - 1)} size="icon" variant="outline"><Minus /></Button><span>{quantity}</span><Button aria-label={`Increase ${product.name} quantity`} onClick={() => setCartQuantity(product.id, quantity + 1)} size="icon" variant="outline"><Plus /></Button></div>
+                <Button aria-label={`Remove ${product.name} from cart`} className="remove-cart-item" onClick={() => setCartQuantity(product.id, 0)} size="icon" title="Remove item" variant="ghost"><Trash2 /></Button>
+              </article>
+            ))}
+          </div>
+          <aside className="cart-summary"><h2>Order Summary</h2><div><span>Items ({items.length})</span><strong>{formatNaira(subtotal)}</strong></div><div className="cart-summary-total"><span>Subtotal</span><strong>{formatNaira(subtotal)}</strong></div><p><ShieldCheck aria-hidden="true" /> Checkout is not active in this Phase 1 storefront. Your cart is a local browsing preview.</p><Link className="continue-shopping" to="/products">Continue shopping <ArrowRight aria-hidden="true" /></Link></aside>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function CollectionPage({ collection }: { collection: string }) {
+  const settings: Record<string, { title: string; description: string; matches: (product: MarketplaceProduct) => boolean; sort?: "views" }> = {
+    trending: { title: "Trending Products", description: "Popular picks from across Robinson Plaza.", matches: () => true, sort: "views" },
+    "new-arrivals": { title: "New Arrivals", description: "Freshly added products from plaza stores.", matches: (product) => product.newlyAdded },
+    "best-sellers": { title: "Best Sellers", description: "Popular products from stores across the plaza.", matches: (product) => product.bestSeller },
+    recommended: { title: "Recommended Products", description: "Highly rated picks from stores across the plaza.", matches: (product) => product.rating >= 4.7 },
+    "near-you": { title: "Products Near You", description: "Products listed by Robinson Plaza stores in Warri.", matches: (product) => getStore(product.storeId)?.location === "Robinson Plaza, Warri" },
+    deals: { title: "Deals & Discounts", description: "Explore products with a listed discount.", matches: (product) => (product.discount ?? 0) > 0 },
+    "flash-sales": { title: "Flash Sale Picks", description: "See current discounted products in the sample catalogue.", matches: (product) => (product.discount ?? 0) >= 15 },
+    "uk-used": { title: "UK Used Products", description: "Browse products listed with UK Used condition.", matches: (product) => product.condition === "UK Used" },
+    secondhand: { title: "Secondhand Products", description: "Browse products listed as Secondhand.", matches: (product) => product.condition === "Secondhand" },
+  };
+  const config = settings[collection] ?? {
+    title: "Trending Products",
+    description: "Popular picks from across Robinson Plaza.",
+    matches: () => true,
+    sort: "views" as const,
+  };
+  const collectionProducts = products.filter(config.matches);
+  if (config.sort === "views") collectionProducts.sort((a, b) => b.views - a.views);
+  return <div className="listing-page"><div className="page-intro"><div><p className="eyebrow">Explore the catalogue</p><h1>{config.title}</h1><p>{config.description}</p></div><Link className="breadcrumb-link" to="/"><House aria-hidden="true" /> Home <ChevronRight aria-hidden="true" /> {config.title}</Link></div><ProductGrid items={collectionProducts} /></div>;
+}
+
+export function EmptyPage({ title, description }: { title: string; description: string }) {
+  return <div className="empty-page"><div className="empty-page-icon"><Store aria-hidden="true" /></div><p className="eyebrow">Robinson Plaza</p><h1>{title}</h1><p>{description}</p><Link className="hero-action" to="/">Return home <ArrowRight aria-hidden="true" /></Link></div>;
+}
+
+export function InformationPage({ kind }: { kind: "about" | "help" | "contact" | "delivery" | "returns" | "privacy" | "terms" }) {
+  const pageContent: Record<typeof kind, { eyebrow: string; title: string; intro: string; sections: { title: string; content: string }[] }> = {
+    about: { eyebrow: "About the plaza", title: "Robinson Plaza, in one place", intro: "A customer-facing marketplace for discovering stores and products at Robinson Plaza in Warri, Delta State.", sections: [{ title: "One plaza, many stores", content: "Explore a multi-store catalogue across technology, fashion, beauty, home and more. Each product listing identifies its store and listed condition." }, { title: "Browse with confidence", content: "Store pages show marketplace details and sample ratings. Product descriptions and prices in this Phase 1 storefront are sample catalogue information." }] },
+    help: { eyebrow: "Help centre", title: "How can we help?", intro: "Find your way around the Robinson Plaza marketplace.", sections: [{ title: "Finding a product", content: "Use the search bar, browse a category, or filter products by brand, store, condition, price and discounts." }, { title: "Shopping across stores", content: "Open a product page to review its listed details and see the store offering it." }, { title: "Cart and checkout", content: "The cart is a local browsing preview. Checkout, payment and customer accounts are not active in Phase 1." }] },
+    contact: { eyebrow: "Get in touch", title: "Visit Robinson Plaza", intro: "Robinson Plaza is located in Warri, Delta State, Nigeria.", sections: [{ title: "Product questions", content: "Open the product's store page to review the seller's marketplace details. Store contact information can be added when verified details are available." }, { title: "Location", content: "Robinson Plaza, Warri, Delta State, Nigeria." }] },
+    delivery: { eyebrow: "Shopping information", title: "Delivery information", intro: "Delivery arrangements can vary by store and product.", sections: [{ title: "Before you buy", content: "Confirm availability, delivery options and any fees directly with the selling store before arranging a purchase. This Phase 1 catalogue does not process orders." }] },
+    returns: { eyebrow: "Shopping information", title: "Returns and exchanges", intro: "Return arrangements may vary by store and product.", sections: [{ title: "Check with the store", content: "Please confirm the seller's return or exchange terms before purchase. No order or return is processed through this Phase 1 storefront." }] },
+    privacy: { eyebrow: "Marketplace policies", title: "Privacy", intro: "This Phase 1 storefront is a demonstration catalogue.", sections: [{ title: "Browsing state", content: "Search history, wishlist items and cart contents are kept in page state for this browsing session and are not submitted to a customer account." }, { title: "No checkout", content: "The storefront does not process payments or collect delivery details in Phase 1." }] },
+    terms: { eyebrow: "Marketplace policies", title: "Terms of use", intro: "This Phase 1 storefront is provided for catalogue browsing and interaction previews.", sections: [{ title: "Sample listings", content: "Products, prices, ratings and store details are sample catalogue data and may not represent current availability or terms." }, { title: "Purchases", content: "No orders, payments, delivery arrangements or account services are processed through this storefront." }] },
+  };
+  const content = pageContent[kind];
+  return <div className="information-page"><p className="eyebrow">{content.eyebrow}</p><h1>{content.title}</h1><p className="information-intro">{content.intro}</p><div className="information-sections">{content.sections.map((section) => <section key={section.title}><h2>{section.title}</h2><p>{section.content}</p></section>)}</div>{kind === "help" && <div className="help-links"><Link to="/products"><Search aria-hidden="true" /> Browse products <ArrowRight aria-hidden="true" /></Link><Link to="/stores"><Store aria-hidden="true" /> View stores <ArrowRight aria-hidden="true" /></Link><Link to="/cart"><ShoppingCart aria-hidden="true" /> Review your cart <ArrowRight aria-hidden="true" /></Link></div>}</div>;
+}
