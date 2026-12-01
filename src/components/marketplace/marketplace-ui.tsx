@@ -548,9 +548,42 @@ export function StorefrontPage({ storeSlug }: { storeSlug: string }) {
   const storeProducts = products.filter((product) => product.storeId === store.id);
   return (
     <div className="storefront-page">
-      <div className="storefront-banner"><div className="store-avatar storefront-avatar">{store.initials}</div><div className="storefront-info"><p className="eyebrow">Robinson Plaza vendor</p><h1>{store.name} {store.verified && <BadgeCheck aria-label="Verified store" />}</h1><p>{store.description}</p><div className="store-rating"><Star aria-hidden="true" /> {store.rating.toFixed(1)} <span>({store.reviews.toLocaleString()} reviews)</span></div><div className="storefront-location"><MapPin aria-hidden="true" /> {store.location}</div></div><Button onClick={() => setFollowing((current) => !current)} variant={following ? "outline" : "default"}>{following ? <Check /> : <Heart />}{following ? "Following" : "Follow Store"}</Button></div>
-      <div className="storefront-service-row"><span><Store aria-hidden="true" />{store.productCount} listed products</span><span><BadgeCheck aria-hidden="true" />{store.verified ? "Verified store" : "Marketplace store"}</span><span><MapPin aria-hidden="true" />Robinson Plaza, Warri</span></div>
-      <div className="home-section"><SectionHeading title={`${store.name} products`} /><ProductGrid items={storeProducts} emptyText="This store has no sample products yet." /></div>
+      <div className="storefront-hero">
+        <div className="storefront-hero-bg" aria-hidden="true" />
+        <div className="storefront-hero-inner">
+          <div className="storefront-identity">
+            <div className="store-avatar storefront-avatar">{store.initials}</div>
+            <div className="storefront-info">
+              <p className="eyebrow">Robinson Plaza vendor</p>
+              <h1>{store.name} {store.verified && <BadgeCheck aria-label="Verified store" />}</h1>
+              <p className="storefront-desc">{store.description}</p>
+              <div className="storefront-meta-row">
+                <span className="store-rating"><Star aria-hidden="true" /> {store.rating.toFixed(1)} <small>({store.reviews.toLocaleString()} reviews)</small></span>
+                <span className="storefront-location"><MapPin aria-hidden="true" /> {store.location}</span>
+              </div>
+            </div>
+          </div>
+          <div className="storefront-actions">
+            <Button className="follow-store-btn" onClick={() => setFollowing((current) => !current)} variant={following ? "outline" : "default"}>
+              {following ? <Check /> : <Heart />}
+              {following ? "Following" : "Follow Store"}
+            </Button>
+            <Link className="storefront-chat-link" params={{ slug: store.slug }} to="/store/$slug">Visit store profile</Link>
+          </div>
+        </div>
+      </div>
+
+      <div className="storefront-stats">
+        <div className="storefront-stat"><Store aria-hidden="true" /><div><strong>{store.productCount}</strong><span>Listed products</span></div></div>
+        <div className="storefront-stat"><BadgeCheck aria-hidden="true" /><div><strong>{store.verified ? "Verified" : "Active"}</strong><span>{store.verified ? "Trusted seller" : "Marketplace store"}</span></div></div>
+        <div className="storefront-stat"><Star aria-hidden="true" /><div><strong>{store.rating.toFixed(1)}</strong><span>{store.reviews.toLocaleString()} reviews</span></div></div>
+        <div className="storefront-stat"><MapPin aria-hidden="true" /><div><strong>Warri</strong><span>Robinson Plaza</span></div></div>
+      </div>
+
+      <div className="home-section storefront-products">
+        <SectionHeading title={`${store.name} products`} link={<Link to="/products">View all products <ArrowRight aria-hidden="true" /></Link>} />
+        <ProductGrid items={storeProducts} emptyText="This store has no sample products yet." />
+      </div>
     </div>
   );
 }
@@ -624,7 +657,15 @@ export function CartPage() {
               </article>
             ))}
           </div>
-          <aside className="cart-summary"><h2>Order Summary</h2><div><span>Items ({items.length})</span><strong>{formatNaira(subtotal)}</strong></div><div className="cart-summary-total"><span>Subtotal</span><strong>{formatNaira(subtotal)}</strong></div><p><ShieldCheck aria-hidden="true" /> Checkout is not active in this Phase 1 storefront. Your cart is a local browsing preview.</p><Link className="continue-shopping" to="/products">Continue shopping <ArrowRight aria-hidden="true" /></Link></aside>
+          <aside className="cart-summary">
+            <h2>Order Summary</h2>
+            <div className="cart-summary-row"><span>Items ({items.length})</span><strong>{formatNaira(subtotal)}</strong></div>
+            <div className="cart-summary-row"><span>Delivery estimate</span><strong>At plaza</strong></div>
+            <div className="cart-summary-total"><span>Subtotal</span><strong>{formatNaira(subtotal)}</strong></div>
+            <p className="cart-summary-note"><ShieldCheck aria-hidden="true" /> Checkout is not active in this Phase 1 storefront. Your cart is a local browsing preview.</p>
+            <Link className="cart-checkout-btn" to="/products">Continue shopping <ArrowRight aria-hidden="true" /></Link>
+            <Link className="continue-shopping" to="/stores">Browse stores</Link>
+          </aside>
         </div>
       )}
     </div>
@@ -651,7 +692,23 @@ export function CollectionPage({ collection }: { collection: string }) {
   };
   const collectionProducts = products.filter(config.matches);
   if (config.sort === "views") collectionProducts.sort((a, b) => b.views - a.views);
-  return <div className="listing-page"><div className="page-intro"><div><p className="eyebrow">Explore the catalogue</p><h1>{config.title}</h1><p>{config.description}</p></div><Link className="breadcrumb-link" to="/"><House aria-hidden="true" /> Home <ChevronRight aria-hidden="true" /> {config.title}</Link></div><ProductGrid items={collectionProducts} /></div>;
+  return (
+    <div className="listing-page">
+      <div className={`page-intro collection-intro ${collection === "flash-sales" || collection === "deals" ? "collection-intro-hot" : ""}`}>
+        <div>
+          <p className="eyebrow">{collection === "flash-sales" ? "Limited time" : collection === "deals" ? "Save more" : "Explore the catalogue"}</p>
+          <h1>{config.title}</h1>
+          <p>{config.description}</p>
+        </div>
+        <Link className="breadcrumb-link" to="/"><House aria-hidden="true" /> Home <ChevronRight aria-hidden="true" /> {config.title}</Link>
+      </div>
+      <div className="collection-toolbar">
+        <span>{collectionProducts.length} products</span>
+        <span className="collection-hint">{collection === "flash-sales" ? "Discounts of 15% and above" : collection === "deals" ? "All discounted items" : "From verified plaza stores"}</span>
+      </div>
+      <ProductGrid items={collectionProducts} />
+    </div>
+  );
 }
 
 export function EmptyPage({ title, description }: { title: string; description: string }) {
