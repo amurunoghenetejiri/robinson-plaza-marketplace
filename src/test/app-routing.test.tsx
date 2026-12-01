@@ -14,4 +14,32 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("matches the core storefront, catalog, and information pages", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    const paths = [
+      "/products",
+      "/search",
+      "/stores",
+      "/product/iphone-15",
+      "/store/tech-world",
+      "/category/phones",
+      "/collections/uk-used",
+      "/electronics",
+      "/cart",
+      "/wishlist",
+      "/about",
+      "/help",
+      "/faq",
+      "/contact",
+      "/delivery",
+      "/returns",
+      "/terms",
+      "/privacy",
+    ];
+
+    for (const path of paths) {
+      expect(router.matchRoutes(path).at(-1)?.routeId, path).not.toBe(rootRouteId);
+    }
+  });
 });

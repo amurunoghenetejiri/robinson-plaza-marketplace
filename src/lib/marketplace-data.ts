@@ -579,9 +579,13 @@ export function filterProducts(
   return items.filter((product) => {
     const storeName = getStore(product.storeId)?.name ?? "";
     const searchable = `${product.name} ${product.brand} ${product.category} ${storeName}`.toLowerCase();
+    const categoryMatches =
+      !filters.category ||
+      product.category === filters.category ||
+      (filters.category === "home-living" && product.category === "appliances");
     return (
       (!query || searchable.includes(query)) &&
-      (!filters.category || product.category === filters.category) &&
+      categoryMatches &&
       (!filters.store || product.storeId === filters.store) &&
       (!filters.brand || product.brand === filters.brand) &&
       (!filters.condition || product.condition === filters.condition) &&

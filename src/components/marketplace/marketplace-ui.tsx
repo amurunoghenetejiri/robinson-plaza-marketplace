@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowDownWideNarrow,
@@ -8,6 +8,7 @@ import {
   Blend,
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   CircleHelp,
   Clock3,
@@ -118,7 +119,7 @@ function HeaderSearch() {
     setSearchQuery(query);
     rememberSearch(query);
     setOpen(false);
-    navigate({ to: "/products" });
+    navigate({ to: "/search" });
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -158,8 +159,8 @@ function HeaderSearch() {
               className="marketplace-search-option"
               onClick={() => setOpen(false)}
               onMouseDown={(event) => event.preventDefault()}
-              params={{ storeSlug: store.slug }}
-              to="/stores/$storeSlug"
+              params={{ slug: store.slug }}
+              to="/store/$slug"
             >
               <Store aria-hidden="true" />
               <span>{store.name}</span>
@@ -183,6 +184,7 @@ function HeaderSearch() {
 function Header() {
   const { cartCount, wishlist } = useMarketplace();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   return (
     <header className="marketplace-header">
@@ -201,14 +203,16 @@ function Header() {
             <Link to="/wishlist"><Heart aria-hidden="true" /><span>Wishlist</span><small>{wishlist.length}</small></Link>
             <Link to="/cart"><ShoppingCart aria-hidden="true" /><span>Cart</span><small>{cartCount}</small></Link>
           </div>
-          <Link className="mobile-search-link" to="/products" aria-label="Browse and search products"><Search aria-hidden="true" /></Link>
+          <Button aria-label={searchOpen ? "Close search" : "Search products"} className="mobile-search-link" onClick={() => setSearchOpen((open) => !open)} size="icon" variant="ghost"><Search aria-hidden="true" /></Button>
         </div>
       </div>
+      {searchOpen && <div className="mobile-search-row"><HeaderSearch /></div>}
       <nav aria-label="Main navigation" className="marketplace-nav">
         <div className="marketplace-nav-inner">
           <details className="all-categories-menu">
             <summary><Grid2X2 aria-hidden="true" /> All Categories <ChevronDown aria-hidden="true" /></summary>
             <div className="category-menu-popover">
+              <Link to="/electronics"><Laptop aria-hidden="true" className="category-icon" />Electronics</Link>
               {categories.filter((category) => category.slug !== "more").map((category) => (
                 <Link key={category.slug} params={{ category: category.slug }} to="/category/$category">
                   <CategoryIcon className="category-icon" slug={category.slug} />{category.label}
@@ -279,11 +283,11 @@ export function MarketplaceLayout({ children }: { children: ReactNode }) {
   );
 }
 
-function SectionHeading({ title, linkText, to, params }: { title: string; linkText?: string; to?: "/products" | "/stores" | "/collections/$collection"; params?: { collection: string } }) {
+function SectionHeading({ title, link }: { title: string; link?: ReactNode }) {
   return (
     <div className="section-heading">
       <h2>{title}</h2>
-      {linkText && to && <Link params={params} to={to}>{linkText}<ArrowRight aria-hidden="true" /></Link>}
+      {link && <span className="section-heading-link">{link}</span>}
     </div>
   );
 }
@@ -291,13 +295,13 @@ function SectionHeading({ title, linkText, to, params }: { title: string; linkTe
 function CategoryShortcuts() {
   return (
     <div className="category-shortcuts" aria-label="Shop by category">
-      {categories.slice(0, 9).map((category) => (
+      {categories.filter((category) => category.slug !== "more").map((category) => (
         <Link key={category.slug} className="category-shortcut" params={{ category: category.slug }} to="/category/$category">
           <CategoryIcon className="category-icon" slug={category.slug} />
           <span>{category.label}</span>
         </Link>
       ))}
-      <Link className="category-shortcut" to="/products"><Grid2X2 aria-hidden="true" className="category-icon" /><span>More</span></Link>
+      <Link className="category-shortcut" to="/products"><Grid2X2 aria-hidden="true" className="category-icon" /><span>More Categories</span></Link>
     </div>
   );
 }
@@ -305,7 +309,7 @@ function CategoryShortcuts() {
 function StoreCard({ store }: { store: MarketplaceStore }) {
   return (
     <article className="store-card">
-      <Link className="store-card-main" params={{ storeSlug: store.slug }} to="/stores/$storeSlug">
+          <Link className="store-card-main" params={{ slug: store.slug }} to="/store/$slug">
         <span className="store-avatar">{store.initials}</span>
         <span className="store-card-copy">
           <strong>{store.name} {store.verified && <BadgeCheck aria-label="Verified store" />}</strong>
@@ -313,7 +317,7 @@ function StoreCard({ store }: { store: MarketplaceStore }) {
           <span className="store-card-location"><MapPin aria-hidden="true" /> Robinson Plaza, Warri</span>
         </span>
       </Link>
-      <Link className="store-visit-link" params={{ storeSlug: store.slug }} to="/stores/$storeSlug">Visit Store <ArrowRight aria-hidden="true" /></Link>
+      <Link className="store-visit-link" params={{ slug: store.slug }} to="/store/$slug">Visit Store <ArrowRight aria-hidden="true" /></Link>
       {store.topSeller && <span className="top-seller-badge">Top Seller</span>}
     </article>
   );
@@ -327,7 +331,7 @@ function ProductCard({ product, compact = false }: { product: MarketplaceProduct
   return (
     <article className={`product-card${compact ? " product-card-compact" : ""}`}>
       <div className="product-card-image-wrap">
-        <Link aria-label={`View ${product.name}`} className="product-card-image-link" params={{ productId: product.id }} to="/products/$productId">
+        <Link aria-label={`View ${product.name}`} className="product-card-image-link" params={{ productId: product.id }} to="/product/$productId">
           <img alt={product.name} className="product-card-image" loading="lazy" src={product.image} />
         </Link>
         {product.discount !== undefined && <span className="product-discount">-{product.discount}%</span>}
@@ -339,8 +343,8 @@ function ProductCard({ product, compact = false }: { product: MarketplaceProduct
         </Button>
       </div>
       <div className="product-card-body">
-        <Link className="product-card-name" params={{ productId: product.id }} to="/products/$productId">{product.name}</Link>
-        {store && <Link className="product-card-store" params={{ storeSlug: store.slug }} to="/stores/$storeSlug">{store.name}</Link>}
+        <Link className="product-card-name" params={{ productId: product.id }} to="/product/$productId">{product.name}</Link>
+        {store && <Link className="product-card-store" params={{ slug: store.slug }} to="/store/$slug">{store.name}</Link>}
         <div className="product-card-prices"><strong>{formatNaira(product.price)}</strong>{product.oldPrice !== undefined && <del>{formatNaira(product.oldPrice)}</del>}</div>
         <div className="product-card-meta"><span className="product-rating"><Star aria-hidden="true" /> {product.rating.toFixed(1)}</span><span>({product.reviews})</span>{product.negotiable && <span className="negotiable-tag">Negotiable</span>}</div>
         <span className="condition-tag">{product.condition}</span>
@@ -356,6 +360,26 @@ function ProductGrid({ items, emptyText = "No products match these filters." }: 
   return <div className="product-grid">{items.map((product) => <ProductCard key={product.id} product={product} />)}</div>;
 }
 
+function ProductShelf({ title, collection, items }: { title: string; collection: string; items: MarketplaceProduct[] }) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const scroll = (direction: -1 | 1) => {
+    const track = trackRef.current;
+    if (track) track.scrollBy({ left: direction * track.clientWidth * 0.78, behavior: "smooth" });
+  };
+
+  if (items.length === 0) return null;
+  return (
+    <section className="home-section product-shelf-section">
+      <SectionHeading title={title} link={<Link params={{ collection }} to="/collections/$collection">See all <ArrowRight aria-hidden="true" /></Link>} />
+      <div className="product-shelf-wrap">
+        <Button aria-label={`Scroll ${title} left`} className="product-shelf-arrow" onClick={() => scroll(-1)} size="icon" variant="outline"><ChevronLeft /></Button>
+        <div className="product-shelf-track" ref={trackRef}>{items.map((product) => <div className="product-shelf-item" key={product.id}><ProductCard compact product={product} /></div>)}</div>
+        <Button aria-label={`Scroll ${title} right`} className="product-shelf-arrow" onClick={() => scroll(1)} size="icon" variant="outline"><ChevronRight /></Button>
+      </div>
+    </section>
+  );
+}
+
 const heroSlides = [
   { title: "Shop the Stores.", highlight: "All in One Place.", copy: "Discover products from stores at Robinson Plaza, Warri.", action: "Start Shopping", target: "/products" as const },
   { title: "Find a new favourite.", highlight: "Shop local today.", copy: "Explore trusted stores and fresh picks in one marketplace.", action: "Explore Stores", target: "/stores" as const },
@@ -364,7 +388,13 @@ const heroSlides = [
 
 function HeroBanner() {
   const [slide, setSlide] = useState(0);
-  const current = heroSlides[slide];
+  const current = heroSlides[slide] ?? {
+    title: "Shop the Stores.",
+    highlight: "All in One Place.",
+    copy: "Discover products from stores at Robinson Plaza, Warri.",
+    action: "Start Shopping",
+    target: "/products" as const,
+  };
   return (
     <section aria-label="Robinson Plaza featured shopping" className="plaza-hero">
       <img alt="Robinson Plaza shops and shopping bags" className="plaza-hero-image" fetchPriority="high" src={plazaHero} />
@@ -380,11 +410,11 @@ function HeroBanner() {
         )}
       </div>
       <div className="plaza-hero-controls">
-        <Button aria-label="Previous featured slide" onClick={() => setSlide((slide + heroSlides.length - 1) % heroSlides.length)} size="icon" variant="outline">‹</Button>
+        <Button aria-label="Previous featured slide" onClick={() => setSlide((slide + heroSlides.length - 1) % heroSlides.length)} size="icon" variant="outline"><ChevronLeft /></Button>
         <div className="hero-dots" aria-label={`Slide ${slide + 1} of ${heroSlides.length}`}>
           {heroSlides.map((item, index) => <button key={item.action} aria-label={`Show slide ${index + 1}`} aria-current={index === slide} className={index === slide ? "hero-dot hero-dot-active" : "hero-dot"} onClick={() => setSlide(index)} type="button" />)}
         </div>
-        <Button aria-label="Next featured slide" onClick={() => setSlide((slide + 1) % heroSlides.length)} size="icon" variant="outline">›</Button>
+        <Button aria-label="Next featured slide" onClick={() => setSlide((slide + 1) % heroSlides.length)} size="icon" variant="outline"><ChevronRight /></Button>
       </div>
     </section>
   );
@@ -401,9 +431,14 @@ function OfferBanner() {
 }
 
 export function HomePage() {
-  const topStores = stores.filter((store) => store.topSeller).slice(0, 4);
+  const topStores = stores.filter((store) => ["tech-world", "gadget-hub", "digital-zone", "fashion-plus"].includes(store.id));
   const trending = [...products].sort((a, b) => b.views - a.views).slice(0, 6);
   const newest = products.filter((product) => product.newlyAdded).slice(0, 6);
+  const bestSellers = products.filter((product) => product.bestSeller).slice(0, 8);
+  const deals = [...products].filter((product) => (product.discount ?? 0) > 0).sort((a, b) => (b.discount ?? 0) - (a.discount ?? 0)).slice(0, 8);
+  const flashSales = products.filter((product) => (product.discount ?? 0) >= 15).slice(0, 8);
+  const recommended = [...products].filter((product) => product.rating >= 4.7).sort((a, b) => b.rating - a.rating).slice(0, 8);
+  const nearby = products.filter((product) => getStore(product.storeId)?.location === "Robinson Plaza, Warri").slice(0, 8);
   return (
     <div className="home-page">
       <HeroBanner />
@@ -411,20 +446,25 @@ export function HomePage() {
       <section className="home-section">
         <div className="home-feature-grid">
           <div className="home-store-shelf">
-            <SectionHeading linkText="View all stores" title="Top Rated Stores" to="/stores" />
+            <SectionHeading title="Top Rated Stores" link={<Link to="/stores">View all stores <ArrowRight aria-hidden="true" /></Link>} />
             <div className="store-card-grid">{topStores.map((store) => <StoreCard key={store.id} store={store} />)}</div>
           </div>
           <OfferBanner />
         </div>
       </section>
       <section className="home-section">
-        <SectionHeading linkText="View all products" title="Trending Products" to="/products" />
+        <SectionHeading title="Trending Products" link={<Link to="/products">View all products <ArrowRight aria-hidden="true" /></Link>} />
         <ProductGrid items={trending} />
       </section>
       <section className="home-section">
-        <SectionHeading linkText="See all new arrivals" params={{ collection: "new-arrivals" }} title="Just Added" to="/collections/$collection" />
+        <SectionHeading title="Just Added" link={<Link params={{ collection: "new-arrivals" }} to="/collections/$collection">See all new arrivals <ArrowRight aria-hidden="true" /></Link>} />
         <ProductGrid items={newest} />
       </section>
+      <ProductShelf collection="best-sellers" items={bestSellers} title="Best Sellers" />
+      <ProductShelf collection="recommended" items={recommended} title="Recommended Products" />
+      <ProductShelf collection="deals" items={deals} title="Special Discounts" />
+      <ProductShelf collection="flash-sales" items={flashSales} title="Flash Sale Picks" />
+      <ProductShelf collection="near-you" items={nearby} title="Products Near You" />
       <section className="trust-strip" aria-label="Marketplace information">
         <div><Truck aria-hidden="true" /><span><strong>Shop in one place</strong><small>Explore stores across the plaza</small></span></div>
         <div><ShieldCheck aria-hidden="true" /><span><strong>Know the seller</strong><small>Browse each store's details</small></span></div>
@@ -477,6 +517,7 @@ export function ProductCatalogPage({ title = "All Products", description = "Brow
           <label>Store<select aria-label="Filter by store" onChange={(event) => setFilters((current) => ({ ...current, store: event.target.value }))} value={filters.store}><option value="">All stores</option>{stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}</select></label>
           <label>Minimum price<input aria-label="Minimum price" inputMode="numeric" min="0" onChange={(event) => setFilters((current) => ({ ...current, minPrice: event.target.value ? Number(event.target.value) : null }))} placeholder="₦ 0" type="number" value={filters.minPrice ?? ""} /></label>
           <label>Maximum price<input aria-label="Maximum price" inputMode="numeric" min="0" onChange={(event) => setFilters((current) => ({ ...current, maxPrice: event.target.value ? Number(event.target.value) : null }))} placeholder="No limit" type="number" value={filters.maxPrice ?? ""} /></label>
+          <label>Minimum rating<select aria-label="Filter by rating" onChange={(event) => setFilters((current) => ({ ...current, rating: Number(event.target.value) }))} value={filters.rating}><option value="0">All ratings</option><option value="4">4 stars & up</option><option value="4.5">4.5 stars & up</option><option value="4.8">4.8 stars & up</option></select></label>
           <label className="filter-checkbox"><input checked={filters.negotiable} onChange={(event) => setFilters((current) => ({ ...current, negotiable: event.target.checked }))} type="checkbox" /> Negotiable</label>
           <label className="filter-checkbox"><input checked={filters.discount} onChange={(event) => setFilters((current) => ({ ...current, discount: event.target.checked }))} type="checkbox" /> On sale</label>
           <Button className="clear-filters" onClick={clearFilters} type="button" variant="outline">Clear filters</Button>
@@ -521,13 +562,30 @@ export function ProductDetailPage({ productId }: { productId: string }) {
   const store = getStore(product.storeId);
   const saved = wishlist.includes(product.id);
   const related = products.filter((item) => item.id !== product.id && item.category === product.category).slice(0, 4);
-  const addProduct = () => { addToCart(product, quantity); setAdded(true); };
+  const addProduct = () => {
+    addToCart(product, quantity);
+    setAdded(true);
+  };
   return (
     <div className="product-detail-page">
       <div className="detail-breadcrumb"><Link to="/">Home</Link><ChevronRight aria-hidden="true" /><Link to="/products">Products</Link><ChevronRight aria-hidden="true" /><span>{product.name}</span></div>
       <div className="product-detail-layout">
         <div className="product-detail-image-wrap"><img alt={product.name} className="product-detail-image" src={product.image} /></div>
-        <div className="product-detail-copy"><p className="eyebrow">{product.brand} · {product.condition}</p><h1>{product.name}</h1><div className="detail-rating"><span><Star aria-hidden="true" /> {product.rating.toFixed(1)}</span><span>{product.reviews.toLocaleString()} reviews</span><span>{product.views.toLocaleString()} views</span></div><div className="detail-price"><strong>{formatNaira(product.price)}</strong>{product.oldPrice !== undefined && <del>{formatNaira(product.oldPrice)}</del>}{product.discount !== undefined && <span>-{product.discount}%</span>}</div><div className="detail-tags">{product.negotiable && <span className="negotiable-tag">Negotiable</span>}<span className="condition-tag">{product.condition}</span></div><p className="product-detail-description">{product.name} from {store?.name ?? "Robinson Plaza"}. Review the listed condition, price and seller before making a purchase.</p>{store && <Link className="seller-row" params={{ storeSlug: store.slug }} to="/stores/$storeSlug"><span className="store-avatar">{store.initials}</span><span><strong>Sold by {store.name}</strong><small><Star aria-hidden="true" /> {store.rating.toFixed(1)} · {store.reviews.toLocaleString()} reviews</small></span><ChevronRight aria-hidden="true" /></Link>}<div className="detail-actions"><div className="quantity-control"><Button aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))} size="icon" variant="outline"><Minus /></Button><span aria-live="polite">{quantity}</span><Button aria-label="Increase quantity" onClick={() => setQuantity((value) => value + 1)} size="icon" variant="outline"><Plus /></Button></div><Button className="detail-add-button" onClick={addProduct}>{added ? <Check /> : <ShoppingCart />}{added ? "Added to Cart" : "Add to Cart"}</Button><Button aria-label={saved ? "Remove from wishlist" : "Save to wishlist"} onClick={() => toggleWishlist(product.id)} size="icon" variant="outline"><Heart className={saved ? "saved-heart" : ""} /></Button></div><p className="detail-note"><ShieldCheck aria-hidden="true" /> This Phase 1 catalogue is for browsing. Checkout is not active.</p></div>
+        <div className="product-detail-copy">
+          <p className="eyebrow">{product.brand} · {product.condition}</p>
+          <h1>{product.name}</h1>
+          <div className="detail-rating"><span><Star aria-hidden="true" /> {product.rating.toFixed(1)}</span><span>{product.reviews.toLocaleString()} reviews</span><span>{product.views.toLocaleString()} views</span></div>
+          <div className="detail-price"><strong>{formatNaira(product.price)}</strong>{product.oldPrice !== undefined && <del>{formatNaira(product.oldPrice)}</del>}{product.discount !== undefined && <span>-{product.discount}%</span>}</div>
+          <div className="detail-tags">{product.negotiable && <span className="negotiable-tag">Negotiable</span>}<span className="condition-tag">{product.condition}</span></div>
+          <p className="product-detail-description">{product.name} from {store?.name ?? "Robinson Plaza"}. Review the listed condition, price and seller before making a purchase.</p>
+          {store && <Link className="seller-row" params={{ slug: store.slug }} to="/store/$slug"><span className="store-avatar">{store.initials}</span><span><strong>Sold by {store.name}</strong><small><Star aria-hidden="true" /> {store.rating.toFixed(1)} · {store.reviews.toLocaleString()} reviews</small></span><ChevronRight aria-hidden="true" /></Link>}
+          <div className="detail-actions">
+            <div className="quantity-control"><Button aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))} size="icon" variant="outline"><Minus /></Button><span aria-live="polite">{quantity}</span><Button aria-label="Increase quantity" onClick={() => setQuantity((value) => value + 1)} size="icon" variant="outline"><Plus /></Button></div>
+            <Button className="detail-add-button" onClick={addProduct}>{added ? <Check /> : <ShoppingCart />}{added ? "Added to Cart" : "Add to Cart"}</Button>
+            <Button aria-label={saved ? "Remove from wishlist" : "Save to wishlist"} onClick={() => toggleWishlist(product.id)} size="icon" variant="outline"><Heart className={saved ? "saved-heart" : ""} /></Button>
+          </div>
+          <p className="detail-note"><ShieldCheck aria-hidden="true" /> This Phase 1 catalogue is for browsing. Checkout is not active.</p>
+        </div>
       </div>
       {related.length > 0 && <section className="home-section"><SectionHeading title="More in this category" /><ProductGrid items={related} /></section>}
     </div>
@@ -548,8 +606,25 @@ export function CartPage() {
   });
   const subtotal = items.reduce((total, item) => total + item.product.price * item.quantity, 0);
   return (
-    <div className="cart-page"><div className="page-intro"><div><p className="eyebrow">Your shopping list</p><h1>Your Cart <span>({items.reduce((count, item) => count + item.quantity, 0)} items)</span></h1><p>Review the products you have added from plaza stores.</p></div><ShoppingCart aria-hidden="true" className="page-intro-icon" /></div>
-      {items.length === 0 ? <div className="empty-results"><ShoppingCart aria-hidden="true" /><h2>Your cart is empty</h2><p>Explore the plaza catalogue and add something you like.</p><Link to="/products">Browse products <ArrowRight aria-hidden="true" /></Link></div> : <div className="cart-layout"><div className="cart-items">{items.map(({ product, quantity }) => <article className="cart-item" key={product.id}><Link className="cart-item-image" params={{ productId: product.id }} to="/products/$productId"><img alt={product.name} src={product.image} /></Link><div className="cart-item-info"><Link params={{ productId: product.id }} to="/products/$productId">{product.name}</Link><span>{getStore(product.storeId)?.name}</span><strong>{formatNaira(product.price)}</strong></div><div className="cart-item-quantity"><Button aria-label={`Decrease ${product.name} quantity`} onClick={() => setCartQuantity(product.id, quantity - 1)} size="icon" variant="outline"><Minus /></Button><span>{quantity}</span><Button aria-label={`Increase ${product.name} quantity`} onClick={() => setCartQuantity(product.id, quantity + 1)} size="icon" variant="outline"><Plus /></Button></div><Button aria-label={`Remove ${product.name} from cart`} className="remove-cart-item" onClick={() => setCartQuantity(product.id, 0)} size="icon" title="Remove item" variant="ghost"><Trash2 /></Button></article>)}</div><aside className="cart-summary"><h2>Order Summary</h2><div><span>Items ({items.length})</span><strong>{formatNaira(subtotal)}</strong></div><div className="cart-summary-total"><span>Subtotal</span><strong>{formatNaira(subtotal)}</strong></div><p><ShieldCheck aria-hidden="true" /> Checkout is not active in this Phase 1 storefront. Your cart is a local browsing preview.</p><Link className="continue-shopping" to="/products">Continue shopping <ArrowRight aria-hidden="true" /></Link></aside></div>}
+    <div className="cart-page">
+      <div className="page-intro"><div><p className="eyebrow">Your shopping list</p><h1>Your Cart <span>({items.reduce((count, item) => count + item.quantity, 0)} items)</span></h1><p>Review the products you have added from plaza stores.</p></div><ShoppingCart aria-hidden="true" className="page-intro-icon" /></div>
+      {items.length === 0 ? (
+        <div className="empty-results"><ShoppingCart aria-hidden="true" /><h2>Your cart is empty</h2><p>Explore the plaza catalogue and add something you like.</p><Link to="/products">Browse products <ArrowRight aria-hidden="true" /></Link></div>
+      ) : (
+        <div className="cart-layout">
+          <div className="cart-items">
+            {items.map(({ product, quantity }) => (
+              <article className="cart-item" key={product.id}>
+                <Link className="cart-item-image" params={{ productId: product.id }} to="/product/$productId"><img alt={product.name} src={product.image} /></Link>
+                <div className="cart-item-info"><Link params={{ productId: product.id }} to="/product/$productId">{product.name}</Link><span>{getStore(product.storeId)?.name}</span><strong>{formatNaira(product.price)}</strong></div>
+                <div className="cart-item-quantity"><Button aria-label={`Decrease ${product.name} quantity`} onClick={() => setCartQuantity(product.id, quantity - 1)} size="icon" variant="outline"><Minus /></Button><span>{quantity}</span><Button aria-label={`Increase ${product.name} quantity`} onClick={() => setCartQuantity(product.id, quantity + 1)} size="icon" variant="outline"><Plus /></Button></div>
+                <Button aria-label={`Remove ${product.name} from cart`} className="remove-cart-item" onClick={() => setCartQuantity(product.id, 0)} size="icon" title="Remove item" variant="ghost"><Trash2 /></Button>
+              </article>
+            ))}
+          </div>
+          <aside className="cart-summary"><h2>Order Summary</h2><div><span>Items ({items.length})</span><strong>{formatNaira(subtotal)}</strong></div><div className="cart-summary-total"><span>Subtotal</span><strong>{formatNaira(subtotal)}</strong></div><p><ShieldCheck aria-hidden="true" /> Checkout is not active in this Phase 1 storefront. Your cart is a local browsing preview.</p><Link className="continue-shopping" to="/products">Continue shopping <ArrowRight aria-hidden="true" /></Link></aside>
+        </div>
+      )}
     </div>
   );
 }
@@ -559,12 +634,19 @@ export function CollectionPage({ collection }: { collection: string }) {
     trending: { title: "Trending Products", description: "Popular picks from across Robinson Plaza.", matches: () => true, sort: "views" },
     "new-arrivals": { title: "New Arrivals", description: "Freshly added products from plaza stores.", matches: (product) => product.newlyAdded },
     "best-sellers": { title: "Best Sellers", description: "Popular products from stores across the plaza.", matches: (product) => product.bestSeller },
+    recommended: { title: "Recommended Products", description: "Highly rated picks from stores across the plaza.", matches: (product) => product.rating >= 4.7 },
+    "near-you": { title: "Products Near You", description: "Products listed by Robinson Plaza stores in Warri.", matches: (product) => getStore(product.storeId)?.location === "Robinson Plaza, Warri" },
     deals: { title: "Deals & Discounts", description: "Explore products with a listed discount.", matches: (product) => (product.discount ?? 0) > 0 },
     "flash-sales": { title: "Flash Sale Picks", description: "See current discounted products in the sample catalogue.", matches: (product) => (product.discount ?? 0) >= 15 },
     "uk-used": { title: "UK Used Products", description: "Browse products listed with UK Used condition.", matches: (product) => product.condition === "UK Used" },
     secondhand: { title: "Secondhand Products", description: "Browse products listed as Secondhand.", matches: (product) => product.condition === "Secondhand" },
   };
-  const config = settings[collection] ?? settings.trending;
+  const config = settings[collection] ?? {
+    title: "Trending Products",
+    description: "Popular picks from across Robinson Plaza.",
+    matches: () => true,
+    sort: "views" as const,
+  };
   const collectionProducts = products.filter(config.matches);
   if (config.sort === "views") collectionProducts.sort((a, b) => b.views - a.views);
   return <div className="listing-page"><div className="page-intro"><div><p className="eyebrow">Explore the catalogue</p><h1>{config.title}</h1><p>{config.description}</p></div><Link className="breadcrumb-link" to="/"><House aria-hidden="true" /> Home <ChevronRight aria-hidden="true" /> {config.title}</Link></div><ProductGrid items={collectionProducts} /></div>;

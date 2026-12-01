@@ -31,3 +31,4 @@ use the editor.
 ## Marketplace architecture
 
 - Keep sample products and stores in a shared browser-safe data module so every discovery view draws from the same multi-store catalogue.
+- Use one shared customer-facing shell and reusable catalogue views so navigation and shopping interactions stay consistent across routes.
