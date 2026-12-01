@@ -5,10 +5,12 @@ import type { MarketplaceProduct } from "@/lib/marketplace-data";
 interface MarketplaceContextValue {
   cart: Record<string, number>;
   cartCount: number;
+  searchQuery: string;
   searchHistory: string[];
   wishlist: string[];
   addToCart: (product: MarketplaceProduct, quantity?: number) => void;
   setCartQuantity: (productId: string, quantity: number) => void;
+  setSearchQuery: (query: string) => void;
   toggleWishlist: (productId: string) => void;
   rememberSearch: (query: string) => void;
 }
@@ -18,6 +20,7 @@ const MarketplaceContext = createContext<MarketplaceContextValue | null>(null);
 export function MarketplaceProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [wishlist, setWishlist] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [searchHistory, setSearchHistory] = useState<string[]>([]);
 
   const addToCart = useCallback((product: MarketplaceProduct, quantity = 1) => {
@@ -58,8 +61,8 @@ export function MarketplaceProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ cart, cartCount, searchHistory, wishlist, addToCart, setCartQuantity, toggleWishlist, rememberSearch }),
-    [cart, cartCount, searchHistory, wishlist, addToCart, setCartQuantity, toggleWishlist, rememberSearch],
+    () => ({ cart, cartCount, searchQuery, searchHistory, wishlist, addToCart, setCartQuantity, setSearchQuery, toggleWishlist, rememberSearch }),
+    [cart, cartCount, searchQuery, searchHistory, wishlist, addToCart, setCartQuantity, toggleWishlist, rememberSearch],
   );
 
   return <MarketplaceContext.Provider value={value}>{children}</MarketplaceContext.Provider>;
