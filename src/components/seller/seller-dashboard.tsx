@@ -321,7 +321,7 @@ function DashboardHome({
           </div>
           <div className="seller-chart-wrap">
             <ResponsiveContainer width="100%" height={220}>
-              <AreaChart data={series}>
+              <AreaChart data={series ?? []}>
                 <defs>
                   <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#0a7a2f" stopOpacity={0.35} />
@@ -482,8 +482,8 @@ function AddProductPanel({ storeId, storeName, onDone }: { storeId: string; stor
       brand: brand.trim() || storeName,
       category,
       price: priceNum,
-      oldPrice: oldNum,
-      discount,
+      ...(oldNum !== undefined ? { oldPrice: oldNum } : {}),
+      ...(discount !== undefined ? { discount } : {}),
       negotiable,
       rating: 4.5,
       reviews: 0,
@@ -609,7 +609,7 @@ function AnalyticsPanel({ stats }: { stats: ReturnType<typeof getSellerStats> })
       </div>
       <div className="seller-chart-wrap" style={{ height: 240, marginTop: 16 }}>
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={series}>
+          <AreaChart data={series ?? []}>
             <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
             <XAxis dataKey="label" tick={{ fontSize: 11 }} />
             <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => formatNairaShort(Number(v))} width={56} />

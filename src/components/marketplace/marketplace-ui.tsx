@@ -982,7 +982,12 @@ export function ProductDetailPage({ productId }: { productId: string }) {
   const sameStore = products.filter((item) => item.id !== product.id && item.storeId === product.storeId).slice(0, 8);
   const gallery = getProductGallery(product);
   const sampleReviews = getSampleReviews(product);
-  const activeImage = gallery[galleryIndex] ?? gallery[0];
+  const activeImage = gallery[galleryIndex] ?? {
+    id: "front",
+    label: "Front",
+    src: product.image,
+    position: "center",
+  };
   const whatsappNumber = store?.whatsapp ?? "2348000000000";
   const waMessage = encodeURIComponent(`Hi, I'm interested in ${product.name} (${formatNaira(product.price)}) at Robinson Plaza.`);
   const waLink = `https://wa.me/${whatsappNumber}?text=${waMessage}`;
