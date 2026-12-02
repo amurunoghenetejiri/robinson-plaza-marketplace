@@ -39,6 +39,7 @@ import {
   Trash2,
   Truck,
   User,
+  Wrench,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -263,8 +264,8 @@ function MobileNavigation() {
   return (
     <nav aria-label="Mobile shortcuts" className="mobile-bottom-nav">
       <Link activeOptions={{ exact: true }} activeProps={{ className: "mobile-nav-active" }} to="/"><House aria-hidden="true" className="nav-icon" /><span>Home</span></Link>
-      <Link activeProps={{ className: "mobile-nav-active" }} to="/stores"><Store aria-hidden="true" className="nav-icon" /><span>Stores</span></Link>
-      <Link activeProps={{ className: "mobile-nav-active" }} to="/cart"><span className="mobile-nav-icon"><ShoppingCart aria-hidden="true" className="nav-icon" />{cartCount > 0 && <small>{cartCount}</small>}</span><span>Cart</span></Link>
+      <Link activeProps={{ className: "mobile-nav-active" }} to="/repairs"><Wrench aria-hidden="true" className="nav-icon" /><span>Repairs</span></Link>
+      <Link activeProps={{ className: "mobile-nav-active" }} to="/bookings"><span className="mobile-nav-icon"><Clock3 aria-hidden="true" className="nav-icon" /></span><span>Bookings</span></Link>
       <Link activeProps={{ className: "mobile-nav-active" }} to="/account"><User aria-hidden="true" className="nav-icon" /><span>Account</span></Link>
     </nav>
   );
@@ -400,19 +401,52 @@ function ProductGrid({ items, emptyText = "No products match these filters." }: 
 
 function ProductShelf({ title, collection, items }: { title: string; collection: string; items: MarketplaceProduct[] }) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const scroll = (direction: -1 | 1) => {
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const [progress, setProgress] = useState(0);
+
+  const updateScrollState = () => {
     const track = trackRef.current;
-    if (track) track.scrollBy({ left: direction * track.clientWidth * 0.78, behavior: "smooth" });
+    if (!track) return;
+    const max = track.scrollWidth - track.clientWidth;
+    setCanScrollLeft(track.scrollLeft > 8);
+    setCanScrollRight(track.scrollLeft < max - 8);
+    setProgress(max > 0 ? track.scrollLeft / max : 0);
   };
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    updateScrollState();
+    track.addEventListener("scroll", updateScrollState, { passive: true });
+    window.addEventListener("resize", updateScrollState);
+    return () => {
+      track.removeEventListener("scroll", updateScrollState);
+      window.removeEventListener("resize", updateScrollState);
+    };
+  }, [items.length]);
 
   if (items.length === 0) return null;
   return (
     <section className="home-section product-shelf-section">
       <SectionHeading title={title} link={<Link params={{ collection }} to="/collections/$collection">See all <ArrowRight aria-hidden="true" /></Link>} />
       <div className="product-shelf-wrap">
-        <Button aria-label={`Scroll ${title} left`} className="product-shelf-arrow" onClick={() => scroll(-1)} size="icon" variant="outline"><ChevronLeft /></Button>
-        <div className="product-shelf-track" ref={trackRef}>{items.map((product) => <div className="product-shelf-item" key={product.id}><ProductCard compact product={product} /></div>)}</div>
-        <Button aria-label={`Scroll ${title} right`} className="product-shelf-arrow" onClick={() => scroll(1)} size="icon" variant="outline"><ChevronRight /></Button>
+        <div
+          className={`product-shelf-track${canScrollLeft ? " has-left-fade" : ""}${canScrollRight ? " has-right-fade" : ""}`}
+          ref={trackRef}
+        >
+          {items.map((product) => (
+            <div className="product-shelf-item" key={product.id}>
+              <ProductCard compact product={product} />
+            </div>
+          ))}
+        </div>
+        <div className="shelf-scroll-hint" aria-hidden="true">
+          <span className="shelf-scroll-track">
+            <span className="shelf-scroll-thumb" style={{ transform: `translateX(${progress * 140}%)` }} />
+          </span>
+          <small>Swipe to explore</small>
+        </div>
       </div>
     </section>
   );
@@ -658,6 +692,44 @@ function getSampleReviews(product: MarketplaceProduct) {
   }));
 }
 
+
+function getProductSpecs(product: MarketplaceProduct) {
+  const isPhone = ["phones"].includes(product.category) || /iphone|galaxy|tecno|infinix|phone/i.test(product.name);
+  const isLaptop = ["laptops"].includes(product.category) || /thinkpad|macbook|laptop/i.test(product.name);
+  const used = product.condition === "UK Used" || product.condition === "Secondhand";
+  const specs: { label: string; value: string }[] = [
+    { label: "Brand", value: product.brand },
+    { label: "Condition", value: product.condition },
+    { label: "Category", value: product.category.replace(/-/g, " ") },
+  ];
+  if (isPhone) {
+    specs.push(
+      { label: "RAM", value: product.price > 500000 ? "8 GB" : "6 GB" },
+      { label: "Storage", value: product.price > 600000 ? "256 GB" : "128 GB" },
+      { label: "Colour", value: /black|graphite/i.test(product.name) ? "Black" : "Mixed / as shown" },
+      { label: "Network", value: "4G / 5G capable (as listed)" },
+      { label: "Battery health", value: used ? "78–88% (sample)" : "New sealed" },
+    );
+  } else if (isLaptop) {
+    specs.push(
+      { label: "RAM", value: "16 GB" },
+      { label: "Storage", value: "512 GB SSD" },
+      { label: "Display", value: '14" Full HD' },
+      { label: "Processor", value: "Intel Core i5 / equivalent" },
+    );
+  } else {
+    specs.push({ label: "Notes", value: "See seller listing for full specs." });
+  }
+  const missing = used
+    ? [
+        ...(isPhone ? ["Face ID / biometrics may be limited", "Original box not always included", "SIM tray condition varies"] : []),
+        ...(isLaptop ? ["Charger may be generic", "Battery cycle count higher"] : []),
+        "Cosmetic wear possible on edges",
+      ]
+    : [];
+  return { specs, missing, used };
+}
+
 export function ProductDetailPage({ productId }: { productId: string }) {
   const product = getProduct(productId);
   const [quantity, setQuantity] = useState(1);
@@ -797,6 +869,33 @@ export function ProductDetailPage({ productId }: { productId: string }) {
         </div>
       </div>
 
+      {(() => {
+        const { specs, missing, used } = getProductSpecs(product);
+        return (
+          <section className="product-specs home-section">
+            <SectionHeading title="Key features & specs" />
+            <div className="specs-grid">
+              {specs.map((row) => (
+                <div className="spec-row" key={row.label}>
+                  <span>{row.label}</span>
+                  <strong>{row.value}</strong>
+                </div>
+              ))}
+            </div>
+            {used && missing.length > 0 && (
+              <div className="missing-features">
+                <h3>What to check on this {product.condition.toLowerCase()} unit</h3>
+                <ul>
+                  {missing.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        );
+      })()}
+
       <section className="product-reviews home-section">
         <SectionHeading title="Customer reviews" />
         <div className="reviews-summary">
@@ -877,6 +976,8 @@ export function AccountPage() {
           <Link to="/cart"><ShoppingCart aria-hidden="true" /> Cart</Link>
           <Link to="/products"><Search aria-hidden="true" /> Browse products</Link>
           <Link to="/stores"><Store aria-hidden="true" /> Stores</Link>
+          <Link to="/repairs"><Wrench aria-hidden="true" /> Repairs</Link>
+          <Link to="/bookings"><Clock3 aria-hidden="true" /> My bookings</Link>
           <Link to="/help"><CircleHelp aria-hidden="true" /> Help centre</Link>
           <span className="is-disabled account-link-disabled"><BadgeCheck aria-hidden="true" /> Orders (coming soon)</span>
         </div>
