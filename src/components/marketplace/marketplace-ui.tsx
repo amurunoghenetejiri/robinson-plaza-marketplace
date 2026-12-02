@@ -92,13 +92,7 @@ function CategoryIcon({ slug, className }: { slug: string; className?: string })
 export function MarketplaceLogo({ compact = false }: { compact?: boolean }) {
   return (
     <Link aria-label="Robinson Plaza home" className={`marketplace-logo${compact ? " is-compact" : ""}`} to="/">
-      <img
-        alt="Robinson Plaza"
-        className="marketplace-logo-img"
-        src={plazaLogo}
-        width={compact ? 48 : 56}
-        height={compact ? 48 : 56}
-      />
+      <img alt="Robinson Plaza" className="marketplace-logo-img" src={plazaLogo} />
     </Link>
   );
 }
@@ -357,29 +351,33 @@ function StoreCard({ store }: { store: MarketplaceStore }) {
     branding?.bannerImage ||
     "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=900&q=80";
   return (
-    <article className="store-card store-card-v2">
-      <div
-        className="store-card-banner"
-        style={{
-          backgroundImage: `linear-gradient(120deg, rgba(8,40,22,0.55), rgba(8,40,22,0.2)), url(${banner})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
-      />
+    <article className="store-card store-card-v2 store-card-blur">
+      <div className="store-card-bg" aria-hidden="true">
+        <img alt="" className="store-card-bg-img" src={banner} />
+        <div className="store-card-bg-shade" />
+      </div>
       <div className="store-card-body">
         <div className="store-card-top">
           <img alt={`${store.name} logo`} className="store-avatar store-card-logo store-logo-img" src={getStoreLogo(store)} />
           <div className="store-card-copy">
             <strong>
               {store.name}
-              {store.verified && <span className="verified-chip"><BadgeCheck aria-hidden="true" /> Verified</span>}
+              {store.verified && (
+                <span className="verified-chip">
+                  <BadgeCheck aria-hidden="true" /> Verified
+                </span>
+              )}
             </strong>
             <span className="store-rating">
               <Star aria-hidden="true" /> {store.rating.toFixed(1)}{" "}
-              <small>({store.reviews >= 1000 ? `${(store.reviews / 1000).toFixed(1)}k` : store.reviews} reviews)</small>
+              <small>
+                ({store.reviews >= 1000 ? `${(store.reviews / 1000).toFixed(1)}k` : store.reviews} reviews)
+              </small>
             </span>
             <span className="store-card-desc">{store.description}</span>
-            <span className="store-card-location"><MapPin aria-hidden="true" /> {store.location}</span>
+            <span className="store-card-location">
+              <MapPin aria-hidden="true" /> {store.location}
+            </span>
           </div>
         </div>
         <Link className="store-visit-link" params={{ slug: store.slug }} to="/store/$slug">

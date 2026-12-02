@@ -6432,3 +6432,125 @@
   background: #ecfdf5;
   color: #0a7a2f;
 }
+
+
+/* ========== Full Robinson Plaza logo (bag + text), no black bg ========== */
+.marketplace-logo {
+  display: inline-flex !important;
+  align-items: center;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  max-width: min(220px, 52vw);
+}
+.marketplace-logo-img {
+  display: block !important;
+  height: 44px !important;
+  width: auto !important;
+  max-width: 100% !important;
+  object-fit: contain !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.12));
+}
+.marketplace-logo.is-compact .marketplace-logo-img {
+  height: 36px !important;
+}
+@media (max-width: 860px) {
+  .marketplace-logo {
+    max-width: min(200px, 58vw);
+  }
+  .marketplace-logo-img {
+    height: 40px !important;
+  }
+}
+@media (min-width: 861px) {
+  .marketplace-logo-img {
+    height: 48px !important;
+  }
+}
+
+/* Hide stray mobile search icon on DESKTOP */
+@media (min-width: 861px) {
+  .mobile-search-link {
+    display: none !important;
+  }
+}
+
+/* ========== Store cards: blurred background image (not plain white) ========== */
+.store-card-v2.store-card-blur {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #0a3d22;
+  border: 1px solid rgba(10, 122, 47, 0.18);
+  min-height: 210px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-shadow: 0 10px 28px rgba(8, 40, 22, 0.12);
+}
+
+.store-card-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.store-card-bg-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.08);
+  filter: blur(10px) saturate(1.05);
+}
+
+.store-card-bg-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.72) 0%, rgba(255,255,255,0.88) 45%, rgba(255,255,255,0.94) 100%),
+    linear-gradient(120deg, rgba(10,122,47,0.12), rgba(255,255,255,0.2));
+}
+
+.store-card-v2.store-card-blur .store-card-body {
+  position: relative;
+  z-index: 1;
+  padding: 14px 14px 12px;
+  background: transparent !important;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.store-card-v2.store-card-blur .store-card-banner {
+  display: none !important;
+}
+
+.store-card-v2.store-card-blur .store-card-logo {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  border: 2px solid rgba(255,255,255,0.95);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+  object-fit: cover;
+  background: #fff;
+}
+
+.store-card-v2.store-card-blur .store-visit-link {
+  background: #0a7a2f;
+  color: #fff;
+  border-radius: 999px;
+  text-align: center;
+  font-weight: 750;
+  padding: 10px 12px;
+}
+
+.home-stores-scroll .store-card-v2.store-card-blur {
+  flex: 0 0 min(78vw, 280px);
+  max-width: 300px;
+}
