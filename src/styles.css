@@ -5974,3 +5974,145 @@
     padding: 12px;
   }
 }
+
+.store-logo-img {
+  object-fit: cover;
+  padding: 0 !important;
+  background: #ecfdf5;
+}
+
+.account-auth-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #ecfdf5, #ffffff);
+  border: 1px solid var(--marketplace-line);
+  margin-bottom: 16px;
+}
+
+.account-auth-card h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.account-auth-card p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.account-auth-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.account-login-btn,
+.account-signup-btn {
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-weight: 750;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.account-login-btn {
+  background: #0a7a2f;
+  color: white;
+}
+
+.account-signup-btn {
+  background: white;
+  color: #0a7a2f;
+  border: 1.5px solid #0a7a2f;
+}
+
+.account-auth-note {
+  width: 100%;
+  font-size: 12px !important;
+}
+
+.auth-page {
+  display: grid;
+  place-items: center;
+  padding: 24px 12px 40px;
+  min-height: 60vh;
+}
+
+.auth-card {
+  width: min(420px, 100%);
+  background: white;
+  border: 1px solid var(--marketplace-line);
+  border-radius: 18px;
+  padding: 22px 20px;
+  box-shadow: 0 12px 32px color-mix(in oklab, var(--marketplace-forest) 8%, transparent);
+}
+
+.auth-card h1 {
+  margin: 14px 0 6px;
+  font-size: 24px;
+}
+
+.auth-card > p {
+  margin: 0 0 16px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+.auth-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.auth-card input,
+.auth-card select {
+  border: 1px solid var(--marketplace-line);
+  border-radius: 10px;
+  padding: 11px 12px;
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.auth-submit {
+  width: 100%;
+  margin-top: 4px;
+  padding: 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #0a7a2f;
+  color: white;
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.auth-switch {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.auth-switch a {
+  color: #0a7a2f;
+  font-weight: 750;
+}
+
+.auth-note {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  text-align: center;
+}
+
+.empty-grid-note {
+  color: var(--muted-foreground);
+  font-size: 14px;
+  padding: 20px 0;
+}

@@ -18,6 +18,8 @@ interface MarketplaceStoreBase {
   slug: string;
   name: string;
   initials: string;
+  /** Optional logo image URL for store branding */
+  logo?: string;
   rating: number;
   reviews: number;
   verified: boolean;
@@ -93,6 +95,7 @@ const baseStores: MarketplaceStoreBase[] = [
     slug: "tech-world",
     name: "Tech World",
     initials: "TW",
+    logo: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=200&q=80",
     rating: 4.8,
     reviews: 2500,
     verified: true,
@@ -106,6 +109,7 @@ const baseStores: MarketplaceStoreBase[] = [
     slug: "gadget-hub",
     name: "Gadget Hub",
     initials: "GH",
+    logo: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=200&q=80",
     rating: 4.7,
     reviews: 1800,
     verified: true,
@@ -119,6 +123,7 @@ const baseStores: MarketplaceStoreBase[] = [
     slug: "digital-zone",
     name: "Digital Zone",
     initials: "DZ",
+    logo: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=200&q=80",
     rating: 4.6,
     reviews: 1200,
     verified: true,
@@ -132,6 +137,7 @@ const baseStores: MarketplaceStoreBase[] = [
     slug: "fashion-plus",
     name: "Fashion Plus",
     initials: "FP",
+    logo: "https://images.unsplash.com/photo-1441984904996-e0b6928b8754?auto=format&fit=crop&w=200&q=80",
     rating: 4.6,
     reviews: 890,
     verified: true,
@@ -145,6 +151,7 @@ const baseStores: MarketplaceStoreBase[] = [
     slug: "home-essentials",
     name: "Home Essentials",
     initials: "HE",
+    logo: "https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=200&q=80",
     rating: 4.7,
     reviews: 650,
     verified: true,
@@ -158,6 +165,7 @@ const baseStores: MarketplaceStoreBase[] = [
     slug: "playzone",
     name: "PlayZone",
     initials: "PZ",
+    logo: "https://images.unsplash.com/photo-1606144042614-b2417e99c4e3?auto=format&fit=crop&w=200&q=80",
     rating: 4.9,
     reviews: 430,
     verified: true,
@@ -171,6 +179,7 @@ const baseStores: MarketplaceStoreBase[] = [
     slug: "glow-beauty",
     name: "Glow Beauty",
     initials: "GB",
+    logo: "https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=200&q=80",
     rating: 4.8,
     reviews: 522,
     verified: true,
@@ -184,6 +193,7 @@ const baseStores: MarketplaceStoreBase[] = [
     slug: "paper-trail",
     name: "Paper Trail",
     initials: "PT",
+    logo: "https://images.unsplash.com/photo-1456513080880-7d36d23a67fc?auto=format&fit=crop&w=200&q=80",
     rating: 4.5,
     reviews: 208,
     verified: true,
@@ -197,6 +207,7 @@ const baseStores: MarketplaceStoreBase[] = [
     slug: "fashion-world",
     name: "Fashion World",
     initials: "FW",
+    logo: "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=200&q=80",
     rating: 4.8,
     reviews: 1260,
     verified: true,
@@ -204,6 +215,20 @@ const baseStores: MarketplaceStoreBase[] = [
     location: "Robinson Plaza, Warri",
     productCount: 164,
     description: "Trendy clothing, bags and footwear for men and women, styled for every occasion.",
+  },
+  {
+    id: "kitchen-king",
+    slug: "kitchen-king",
+    name: "Kitchen King",
+    initials: "KK",
+    logo: "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=200&q=80",
+    rating: 4.6,
+    reviews: 420,
+    verified: true,
+    topSeller: false,
+    location: "Robinson Plaza, Warri",
+    productCount: 48,
+    description: "Kitchen appliances, cookware and home essentials for everyday cooking.",
   },
 ];
 
@@ -217,6 +242,7 @@ const storeProfiles: Record<string, Omit<StoreProfile, "whatsapp" | "phone" | "e
   "glow-beauty": { publicId: "RPS-1218", code: "GB-218", storeNumber: "Shop C18, Second Floor", subdomain: "glowbeauty", openingHours: "Mon–Sat, 9:00am – 7:00pm", joined: "2022", followers: 1120 },
   "paper-trail": { publicId: "RPS-1303", code: "PT-303", storeNumber: "Shop D03, Third Floor", subdomain: "papertrail", openingHours: "Mon–Fri, 8:00am – 6:00pm", joined: "2024", followers: 310 },
   "fashion-world": { publicId: "RPS-1208", code: "FW-208", storeNumber: "Shop C08, Second Floor", subdomain: "fashionworld", openingHours: "Mon–Sat, 9:00am – 8:00pm", joined: "2020", followers: 4870 },
+  "kitchen-king": { publicId: "RPS-1220", code: "KK-220", storeNumber: "Shop C20, Second Floor", subdomain: "kitchenking", openingHours: "Mon–Sat, 9:00am – 7:00pm", joined: "2023", followers: 640 },
 };
 
 export const stores: MarketplaceStore[] = baseStores.map((store, index) => {
@@ -1978,6 +2004,27 @@ export interface StoreBranding {
 }
 
 export const storeBranding: Record<string, StoreBranding> = {
+  "kitchen-king": {
+    storeId: "kitchen-king",
+    tagline: "Cook Like a King",
+    motto: "Appliances • Cookware • Everyday kitchen",
+    bannerImage: "https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1400&q=80",
+    accent: "#0a7a2f",
+    categories: [
+      { id: "all", label: "All Products" },
+      { id: "kitchen", label: "Kitchen" },
+      { id: "appliances", label: "Appliances" },
+      { id: "cookware", label: "Cookware" },
+      { id: "more", label: "More" },
+    ],
+    services: [
+      { id: "delivery", title: "Fast Delivery", subtitle: "Across Warri" },
+      { id: "returns", title: "Easy Returns", subtitle: "7 Days" },
+      { id: "pay", title: "Secure Payments", subtitle: "Powered by Paystack" },
+      { id: "support", title: "24/7 Support", subtitle: "Always Here" },
+    ],
+  },
+
   "fashion-world": {
     storeId: "fashion-world",
     tagline: "Fashion for Everyone",
@@ -2233,7 +2280,7 @@ export function getStoreBySlug(slug: string): MarketplaceStore | undefined {
 }
 
 export function getStoreProducts(storeId: string): MarketplaceProduct[] {
-  return products.filter((product) => product.storeId === storeId);
+  return (products ?? []).filter((product) => product && product.storeId === storeId);
 }
 
 export function getCategoryLabel(slug: string): string {

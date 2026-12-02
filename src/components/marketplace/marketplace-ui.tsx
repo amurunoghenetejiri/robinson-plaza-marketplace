@@ -356,7 +356,11 @@ function StoreCard({ store }: { store: MarketplaceStore }) {
       <div className="store-card-banner" style={{ backgroundImage: `linear-gradient(120deg, rgba(8,40,22,0.55), rgba(8,40,22,0.15)), url(${branding.bannerImage})` }} />
       <div className="store-card-body">
         <div className="store-card-top">
-          <span className="store-avatar store-card-logo">{store.initials}</span>
+          {store.logo ? (
+            <img alt={`${store.name} logo`} className="store-avatar store-card-logo store-logo-img" src={store.logo} />
+          ) : (
+            <span className="store-avatar store-card-logo">{store.initials}</span>
+          )}
           <div className="store-card-copy">
             <strong>
               {store.name}
@@ -435,7 +439,9 @@ function ProductGrid({ items, emptyText = "No products match these filters." }: 
   if (items.length === 0) {
     return <div className="empty-results"><Search aria-hidden="true" /><p>{emptyText}</p><Link to="/products">Browse all products <ArrowRight aria-hidden="true" /></Link></div>;
   }
-  return <div className="product-grid">{items.map((product) => <ProductCard key={product.id} product={product} />)}</div>;
+  const list = items ?? [];
+  if (list.length === 0) return <p className="empty-grid-note">{emptyText}</p>;
+  return <div className="product-grid">{list.map((product) => <ProductCard key={product.id} product={product} />)}</div>;
 }
 
 function ProductShelf({ title, collection, items }: { title: string; collection: string; items: MarketplaceProduct[] }) {
@@ -737,8 +743,23 @@ export function StorefrontPage({ storeSlug }: { storeSlug: string }) {
     );
   }
 
-  const branding = getStoreBranding(store.id);
-  const storeProducts = getStoreProducts(store.id);
+  const branding = getStoreBranding(store.id) ?? {
+    storeId: store.id,
+    tagline: store.name,
+    motto: store.description,
+    bannerImage: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1400&q=80",
+    accent: "#0a7a2f",
+    categories: [{ id: "all", label: "All Products" }],
+    services: [
+      { id: "delivery", title: "Fast Delivery", subtitle: "Across Warri" },
+      { id: "returns", title: "Easy Returns", subtitle: "7 Days" },
+      { id: "pay", title: "Secure Payments", subtitle: "Powered by Paystack" },
+      { id: "support", title: "24/7 Support", subtitle: "Always Here" },
+    ],
+  };
+  const storeCategories = branding.categories ?? [{ id: "all", label: "All Products" }];
+  const storeServices = branding.services ?? [];
+  const storeProducts = getStoreProducts(store.id) ?? [];
   const q = storeQuery.trim().toLowerCase();
   const filtered = storeProducts.filter((product) => {
     const matchesQuery =
@@ -780,7 +801,11 @@ export function StorefrontPage({ storeSlug }: { storeSlug: string }) {
             Owner dashboard
           </Link>
           <div className="store-universe-brand">
-            <span className="store-avatar store-universe-logo">{store.initials}</span>
+            {store.logo ? (
+              <img alt={`${store.name} logo`} className="store-avatar store-universe-logo store-logo-img" src={store.logo} />
+            ) : (
+              <span className="store-avatar store-universe-logo">{store.initials}</span>
+            )}
             <div>
               <strong>{store.name}</strong>
               <small>{store.code} · Robinson Plaza</small>
@@ -815,7 +840,11 @@ export function StorefrontPage({ storeSlug }: { storeSlug: string }) {
       <section className="store-hero-banner">
         <div className="store-hero-left">
           <div className="store-hero-identity">
-            <span className="store-avatar store-hero-logo">{store.initials}</span>
+            {store.logo ? (
+              <img alt={`${store.name} logo`} className="store-avatar store-hero-logo store-logo-img" src={store.logo} />
+            ) : (
+              <span className="store-avatar store-hero-logo">{store.initials}</span>
+            )}
             <div>
               <h1>
                 {store.name} {store.verified && <span className="verified-pill"><BadgeCheck aria-hidden="true" /> Verified Store</span>}
@@ -856,7 +885,7 @@ export function StorefrontPage({ storeSlug }: { storeSlug: string }) {
       </section>
 
       <div className="store-category-tabs" role="tablist" aria-label="Store categories">
-        {branding.categories.map((tab) => (
+        {storeCategories.map((tab) => (
           <button
             key={tab.id}
             className={activeCategory === tab.id ? "is-active" : ""}
@@ -871,7 +900,7 @@ export function StorefrontPage({ storeSlug }: { storeSlug: string }) {
       </div>
 
       <div className="store-services-row">
-        {branding.services.map((service) => (
+        {storeServices.map((service) => (
           <div className="store-service-card" key={service.id}>
             {service.id === "delivery" && <Truck aria-hidden="true" />}
             {service.id === "returns" && <RotateCcw aria-hidden="true" />}
@@ -888,7 +917,7 @@ export function StorefrontPage({ storeSlug }: { storeSlug: string }) {
       <section className="store-products-section">
         <div className="store-products-head">
           <h2>
-            {activeCategory === "all" ? "All products" : branding.categories.find((c) => c.id === activeCategory)?.label}
+            {activeCategory === "all" ? "All products" : storeCategories.find((c) => c.id === activeCategory)?.label}
             <small>{filtered.length} items</small>
           </h2>
         </div>
@@ -1190,10 +1219,22 @@ export function AccountPage() {
         <User aria-hidden="true" className="page-intro-icon" />
       </div>
 
+      <section className="account-auth-card">
+        <div>
+          <h2>Sign in to continue</h2>
+          <p>Log in to sync wishlist, orders and store owner tools across devices.</p>
+        </div>
+        <div className="account-auth-actions">
+          <Link className="account-login-btn" to="/login">Log in</Link>
+          <Link className="account-signup-btn" to="/signup">Sign up</Link>
+        </div>
+        <p className="account-auth-note">Store owners can open their dashboard after login from Account → Seller tools.</p>
+      </section>
+
       <div className="account-stats">
         <div className="account-stat"><strong>{wishlist.length}</strong><span>Wishlist items</span></div>
         <div className="account-stat"><strong>{cartCount}</strong><span>In cart</span></div>
-        <div className="account-stat"><strong>Phase 1</strong><span>Browse mode</span></div>
+        <div className="account-stat"><strong>Guest</strong><span>Browse mode</span></div>
       </div>
 
       <section className="account-section">
@@ -1211,6 +1252,8 @@ export function AccountPage() {
           <Link to="/repairs"><Wrench aria-hidden="true" /> Repairs</Link>
           <Link to="/bookings"><Clock3 aria-hidden="true" /> My bookings</Link>
           <Link to="/help"><CircleHelp aria-hidden="true" /> Help centre</Link>
+          <Link to="/login"><User aria-hidden="true" /> Log in / Sign up</Link>
+          <Link to="/seller/fashion-world"><Store aria-hidden="true" /> Seller demo (Fashion World)</Link>
           <span className="is-disabled account-link-disabled"><BadgeCheck aria-hidden="true" /> Orders (coming soon)</span>
         </div>
       </section>
@@ -1368,4 +1411,105 @@ export function InformationPage({ kind }: { kind: "about" | "help" | "contact" |
   };
   const content = pageContent[kind];
   return <div className="information-page"><p className="eyebrow">{content.eyebrow}</p><h1>{content.title}</h1><p className="information-intro">{content.intro}</p><div className="information-sections">{content.sections.map((section) => <section key={section.title}><h2>{section.title}</h2><p>{section.content}</p></section>)}</div>{kind === "help" && <div className="help-links"><Link to="/products"><Search aria-hidden="true" /> Browse products <ArrowRight aria-hidden="true" /></Link><Link to="/stores"><Store aria-hidden="true" /> View stores <ArrowRight aria-hidden="true" /></Link><Link to="/cart"><ShoppingCart aria-hidden="true" /> Review your cart <ArrowRight aria-hidden="true" /></Link></div>}</div>;
+}
+
+
+export function LoginPage() {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState<"customer" | "seller">("customer");
+
+  return (
+    <div className="auth-page">
+      <div className="auth-card">
+        <MarketplaceLogo />
+        <h1>Log in</h1>
+        <p>Welcome back to Robinson Plaza.</p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (role === "seller") {
+              navigate({ to: "/seller/$slug", params: { slug: "fashion-world" } });
+            } else {
+              navigate({ to: "/account" });
+            }
+          }}
+        >
+          <label>
+            Email
+            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" />
+          </label>
+          <label>
+            Password
+            <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
+          </label>
+          <label>
+            I am a
+            <select value={role} onChange={(e) => setRole(e.target.value as "customer" | "seller")}>
+              <option value="customer">Customer</option>
+              <option value="seller">Store owner</option>
+            </select>
+          </label>
+          <button className="auth-submit" type="submit">Log in</button>
+        </form>
+        <p className="auth-switch">
+          New here? <Link to="/signup">Create an account</Link>
+        </p>
+        <p className="auth-note">Demo login: any email/password works until Supabase auth is connected.</p>
+      </div>
+    </div>
+  );
+}
+
+export function SignupPage() {
+  const navigate = useNavigate();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState<"customer" | "seller">("customer");
+
+  return (
+    <div className="auth-page">
+      <div className="auth-card">
+        <MarketplaceLogo />
+        <h1>Sign up</h1>
+        <p>Join Robinson Plaza shoppers and store owners.</p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (role === "seller") {
+              navigate({ to: "/seller/$slug", params: { slug: "fashion-world" } });
+            } else {
+              navigate({ to: "/account" });
+            }
+          }}
+        >
+          <label>
+            Full name
+            <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
+          </label>
+          <label>
+            Email
+            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" />
+          </label>
+          <label>
+            Password
+            <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Create a password" />
+          </label>
+          <label>
+            Account type
+            <select value={role} onChange={(e) => setRole(e.target.value as "customer" | "seller")}>
+              <option value="customer">Customer</option>
+              <option value="seller">Store owner</option>
+            </select>
+          </label>
+          <button className="auth-submit" type="submit">Create account</button>
+        </form>
+        <p className="auth-switch">
+          Already have an account? <Link to="/login">Log in</Link>
+        </p>
+      </div>
+    </div>
+  );
 }

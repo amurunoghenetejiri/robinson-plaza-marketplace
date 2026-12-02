@@ -26,6 +26,8 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WishlistRouteImport } from './routes/wishlist'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as SellerSlugRouteImport } from './routes/seller.$slug'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as SignupRouteImport } from './routes/signup'
 import { Route as BookingsRouteImport } from './routes/bookings'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as RepairsRouteImport } from './routes/repairs'
@@ -42,6 +44,16 @@ import { Route as StoreSlugRouteImport } from './routes/store.$slug'
 const SellerSlugRoute = SellerSlugRouteImport.update({
   id: '/seller/$slug',
   path: '/seller/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -490,6 +502,8 @@ declare module '@tanstack/react-router' {
 }
 
 const rootRouteChildren: RootRouteChildren = {
+  LoginRoute: LoginRoute,
+  SignupRoute: SignupRoute,
   SellerSlugRoute: SellerSlugRoute,
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
