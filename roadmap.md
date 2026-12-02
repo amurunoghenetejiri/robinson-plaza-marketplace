@@ -1,15 +1,16 @@
 # Robinson Plaza
 
-Phase 1 (done): marketplace shell, homepage, catalogue, categories, search, stores, and information pages.
+Phase 1 (done): Robinson Plaza marketplace shell, customer catalogue, discovery, stores and information pages.
 
-## Current request — gadget marketplace and shopping flows
-- [ ] Remove fashion, beauty, and non-gadget listings; add the requested gadget categories, stores, and 20+ products with their stated prices.
-- [ ] Use cropped product, store, and plaza images from the uploaded references through project asset pointers.
-- [ ] Match the reference homepage, green navigation, category shortcuts, featured stores, product shelves, discount banner, and UK Used filters.
-- [ ] Build gadget storefront and product detail screens with store attribution, follow, wishlist, gallery, quantity, and buy actions.
-- [ ] Make the requested two-item cart totals and checkout options work through shared frontend state without claiming a payment was processed.
-- [ ] Add responsive repair booking and seller dashboard pages, plus the requested login/sign-up modal and Account navigation.
-- [ ] Add/refresh rule tests; verify shopping flows and desktop/mobile rendering; confirm route metadata and a clean preview.
+## Current request — Cloud marketplace accounts, data and seller tools
+- [ ] Confirm Cloud is healthy and inspect existing tables, routes, auth UI and design tokens.
+- [ ] Add profile, protected role, store, product, seller application, customer order and order-item data with RLS.
+- [ ] Add public marketplace image storage with owner/admin-only uploads and edits.
+- [ ] Seed 20 clearly identified sample gadget shops and 50 linked products without fabricating owner accounts or contact details.
+- [ ] Add customer registration, login and account flows; default new accounts to customer.
+- [ ] Build role-aware store-owner tools and connect catalogue/store pages to Cloud data while preserving the shared catalogue fallback.
+- [ ] Assign administrator access to the confirmed Gmail account only after it exists and is verified; never collect or store a password in chat.
+- [ ] Polish the existing branded pages, add focused access tests, verify key flows and clear preview checks.
 
 ## Payment boundary
-- [ ] Live Paystack charges remain unavailable until the required payment credentials and server-side payment flow are explicitly configured; never report sample checkout as paid.
+- [ ] Do not claim a payment is completed until a verified payment provider flow is configured; checkout stays explicitly unpaid.

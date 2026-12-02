@@ -55,6 +55,7 @@ import {
   getProduct,
   getStore,
   getStoreBranding,
+  getStoreLogo,
   getStoreBySlug,
   getStoreProducts,
   products,
@@ -356,11 +357,7 @@ function StoreCard({ store }: { store: MarketplaceStore }) {
       <div className="store-card-banner" style={{ backgroundImage: `linear-gradient(120deg, rgba(8,40,22,0.55), rgba(8,40,22,0.15)), url(${branding.bannerImage})` }} />
       <div className="store-card-body">
         <div className="store-card-top">
-          {store.logo ? (
-            <img alt={`${store.name} logo`} className="store-avatar store-card-logo store-logo-img" src={store.logo} />
-          ) : (
-            <span className="store-avatar store-card-logo">{store.initials}</span>
-          )}
+          <img alt={`${store.name} logo`} className="store-avatar store-card-logo store-logo-img" src={getStoreLogo(store)} />
           <div className="store-card-copy">
             <strong>
               {store.name}
@@ -801,11 +798,7 @@ export function StorefrontPage({ storeSlug }: { storeSlug: string }) {
             Owner dashboard
           </Link>
           <div className="store-universe-brand">
-            {store.logo ? (
-              <img alt={`${store.name} logo`} className="store-avatar store-universe-logo store-logo-img" src={store.logo} />
-            ) : (
-              <span className="store-avatar store-universe-logo">{store.initials}</span>
-            )}
+            <img alt={`${store.name} logo`} className="store-avatar store-universe-logo store-logo-img" src={getStoreLogo(store)} />
             <div>
               <strong>{store.name}</strong>
               <small>{store.code} · Robinson Plaza</small>
@@ -840,11 +833,7 @@ export function StorefrontPage({ storeSlug }: { storeSlug: string }) {
       <section className="store-hero-banner">
         <div className="store-hero-left">
           <div className="store-hero-identity">
-            {store.logo ? (
-              <img alt={`${store.name} logo`} className="store-avatar store-hero-logo store-logo-img" src={store.logo} />
-            ) : (
-              <span className="store-avatar store-hero-logo">{store.initials}</span>
-            )}
+            <img alt={`${store.name} logo`} className="store-avatar store-hero-logo store-logo-img" src={getStoreLogo(store)} />
             <div>
               <h1>
                 {store.name} {store.verified && <span className="verified-pill"><BadgeCheck aria-hidden="true" /> Verified Store</span>}
@@ -876,7 +865,7 @@ export function StorefrontPage({ storeSlug }: { storeSlug: string }) {
         <div className="store-hero-right" style={{ backgroundImage: `linear-gradient(100deg, rgba(6,40,20,0.72), rgba(6,40,20,0.25)), url(${branding.bannerImage})` }}>
           <div className="store-hero-promo">
             <h2>{branding.tagline}</h2>
-            <p>{branding.motto}</p>
+            <p>{branding.motto ?? branding.banner ?? store.description}</p>
             <button className={`follow-store-btn light${following ? " is-following" : ""}`} onClick={() => setFollowing((v) => !v)} type="button">
               {following ? "Following" : "Follow Store"}
             </button>
@@ -1011,7 +1000,12 @@ export function ProductDetailPage({ productId }: { productId: string }) {
   const sameStore = products.filter((item) => item.id !== product.id && item.storeId === product.storeId).slice(0, 8);
   const gallery = getProductGallery(product);
   const sampleReviews = getSampleReviews(product);
-  const activeImage = gallery[galleryIndex] ?? gallery[0];
+  const activeImage = gallery[galleryIndex] ?? {
+    id: "front",
+    label: "Front",
+    src: product.image,
+    position: "center",
+  };
   const whatsappNumber = store?.whatsapp ?? "2348000000000";
   const waMessage = encodeURIComponent(`Hi, I'm interested in ${product.name} (${formatNaira(product.price)}) at Robinson Plaza.`);
   const waLink = `https://wa.me/${whatsappNumber}?text=${waMessage}`;

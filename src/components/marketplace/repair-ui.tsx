@@ -310,7 +310,12 @@ export function BookRepairPage({ presetRepairer }: { presetRepairer?: string }) 
           ? estimateServicePrice(r, device as DeviceType, problem as ProblemType)
           : r.services[0],
     }));
-    list.sort((a, b) => b.repairer.rating - a.repairer.rating || a.service.fromPrice - b.service.fromPrice);
+    list.sort(
+      (a, b) =>
+        b.repairer.rating - a.repairer.rating ||
+        (a.service?.fromPrice ?? Number.MAX_SAFE_INTEGER) -
+          (b.service?.fromPrice ?? Number.MAX_SAFE_INTEGER),
+    );
     return list;
   }, [device, problem]);
 
@@ -422,7 +427,7 @@ export function BookRepairPage({ presetRepairer }: { presetRepairer?: string }) 
                   {r.name} · {r.rating.toFixed(1)}★
                 </strong>
                 <span>
-                  {r.shopNumber} · From {formatNaira(service.fromPrice)}
+                  {r.shopNumber} · {service ? `From ${formatNaira(service.fromPrice)}` : "Pricing on request"}
                 </span>
               </button>
             ))}
@@ -700,14 +705,26 @@ export function RepairerOnboardPage() {
 export function RepairerDashboardPage() {
   const session = getRepairerSession();
   const repairer = getRepairer(session || "fixit-lab") ?? repairers[0];
-  const [bookings, setBookings] = useState(() => loadBookings().filter((b) => b.repairerId === repairer.id));
+  const [bookings, setBookings] = useState(() =>
+    loadBookings().filter((booking) => booking.repairerId === repairer?.id),
+  );
+
+  if (!repairer) {
+    return (
+      <div className="repair-page">
+        <h1>Repairer unavailable</h1>
+        <p>No repairer profile is available yet.</p>
+      </div>
+    );
+  }
 
   const advance = (id: string) => {
     const b = getBooking(id);
     if (!b) return;
     const idx = STATUS_FLOW.indexOf(b.status);
-    const next = STATUS_FLOW[Math.min(idx + 1, STATUS_FLOW.length - 1)];
-    updateBookingStatus(id, next);
+    const nextStatus = STATUS_FLOW[idx + 1];
+    if (!nextStatus) return;
+    updateBookingStatus(id, nextStatus);
     setBookings(loadBookings().filter((x) => x.repairerId === repairer.id));
   };
 

@@ -73,7 +73,7 @@ export function getSellerOrders(store: MarketplaceStore): SellerOrder[] {
         id: "ORD-1001",
         productName: "Sample product",
         productImage: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=200&q=80",
-        customer: names[0],
+        customer: names[0] ?? "Customer",
         amount: 45000,
         status: "new",
         date: "2026-04-24",
@@ -84,9 +84,9 @@ export function getSellerOrders(store: MarketplaceStore): SellerOrder[] {
     id: `ORD-${1200 + i}`,
     productName: p.name,
     productImage: p.image,
-    customer: names[i % names.length],
+    customer: names[i % names.length] ?? "Customer",
     amount: p.price,
-    status: statuses[i % statuses.length],
+    status: statuses[i % statuses.length] ?? "new",
     date: `2026-04-${String(20 + (i % 8)).padStart(2, "0")}`,
   }));
 }
