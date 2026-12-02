@@ -96,8 +96,8 @@ export function MarketplaceLogo({ compact = false }: { compact?: boolean }) {
         alt="Robinson Plaza"
         className="marketplace-logo-img"
         src={plazaLogo}
-        width={compact ? 36 : 44}
-        height={compact ? 36 : 44}
+        width={compact ? 48 : 56}
+        height={compact ? 48 : 56}
       />
     </Link>
   );
@@ -221,7 +221,7 @@ function Header() {
           <Link aria-label="Search products" className="mobile-search-link" to="/search"><Search aria-hidden="true" /></Link>
         </div>
       </div>
-      {searchOpen && <div className="mobile-search-row"><HeaderSearch /></div>}
+      
       <nav aria-label="Main navigation" className="marketplace-nav">
         <div className="marketplace-nav-inner">
           <details className="all-categories-menu">
@@ -353,9 +353,19 @@ function CategoryShortcuts() {
 function StoreCard({ store }: { store: MarketplaceStore }) {
   if (!store || !store.id) return null;
   const branding = getStoreBranding(store.id);
+  const banner =
+    branding?.bannerImage ||
+    "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=900&q=80";
   return (
     <article className="store-card store-card-v2">
-      <div className="store-card-banner" style={{ backgroundImage: `linear-gradient(120deg, rgba(8,40,22,0.55), rgba(8,40,22,0.15)), url(${branding.bannerImage})` }} />
+      <div
+        className="store-card-banner"
+        style={{
+          backgroundImage: `linear-gradient(120deg, rgba(8,40,22,0.55), rgba(8,40,22,0.2)), url(${banner})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+      />
       <div className="store-card-body">
         <div className="store-card-top">
           <img alt={`${store.name} logo`} className="store-avatar store-card-logo store-logo-img" src={getStoreLogo(store)} />
@@ -640,7 +650,18 @@ export function ProductCatalogPage({ title = "All Products", description = "Brow
 
   return (
     <div className="listing-page">
-      <div className="page-intro"><div><p className="eyebrow">Robinson Plaza marketplace</p><h1>{title}</h1><p>{description}</p></div><Link className="breadcrumb-link" to="/"><House aria-hidden="true" /> Home <ChevronRight aria-hidden="true" /> {title}</Link></div>
+      <div className="page-intro"><div><p className="eyebrow">Robinson Plaza marketplace</p><h1>{title}</h1><p>{description}</p></div>
+      <div className="catalog-live-search">
+        <Search aria-hidden="true" />
+        <input
+          aria-label="Search products"
+          autoFocus={title.toLowerCase().includes("search")}
+          placeholder="Search products, brands, UK used, secondhand..."
+          value={filters.query}
+          onChange={(e) => setFilters((c) => ({ ...c, query: e.target.value }))}
+        />
+      </div>
+<Link className="breadcrumb-link" to="/"><House aria-hidden="true" /> Home <ChevronRight aria-hidden="true" /> {title}</Link></div>
       <div className="catalog-toolbar"><span><strong>{visibleProducts.length}</strong> products</span><label className="sort-control"><ArrowDownWideNarrow aria-hidden="true" /><span>Sort by</span><select aria-label="Sort products" onChange={(event) => setSortOrder(event.target.value as SortOrder)} value={sortOrder}><option value="recommended">Recommended</option><option value="newest">Newest</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="rating">Top rated</option></select></label></div>
       <details className="filter-panel">
         <summary><span><Search aria-hidden="true" /> Filter products</span><ChevronDown aria-hidden="true" /></summary>
@@ -895,6 +916,60 @@ export function StorefrontPage({ storeSlug }: { storeSlug: string }) {
 }
 
 
+
+function getSampleReviews(product: MarketplaceProduct) {
+  const names = ["Chidi O.", "Amaka N.", "Tunde A.", "Blessing E.", "Ibrahim K.", "Ruth S."];
+  const comments = [
+    `Really solid ${product.brand} product. Matches the description and the seller at Robinson Plaza was helpful.`,
+    `Good value for the price. Condition was exactly as listed (${product.condition}).`,
+    `Would buy again. Shopping within the plaza was easy to arrange.`,
+    `Looks great in person. Packaging was careful and the item works as expected.`,
+    `Fair price and honest listing. Recommended if you are shopping around the plaza.`,
+    `Nice find. The photos were accurate and the store responded quickly.`,
+  ];
+  const count = Math.min(4, Math.max(2, Math.round((product.reviews || 100) / 80) || 3));
+  return Array.from({ length: count }, (_, index) => ({
+    id: `${product.id}-review-${index}`,
+    name: names[index % names.length],
+    rating: Math.min(5, Math.max(3, Math.round((product.rating || 4.5) - (index % 2) * 0.3))),
+    comment: comments[index % comments.length],
+    date: ["2 days ago", "1 week ago", "2 weeks ago", "3 weeks ago"][index % 4],
+  }));
+}
+
+function getProductSpecs(product: MarketplaceProduct) {
+  const isPhone = product.category === "phones" || /iphone|galaxy|tecno|infinix|itel|phone/i.test(product.name);
+  const isLaptop = product.category === "laptops" || /thinkpad|macbook|laptop/i.test(product.name);
+  const used = product.condition === "UK Used" || product.condition === "Secondhand";
+  const specs: { label: string; value: string }[] = [
+    { label: "Brand", value: product.brand },
+    { label: "Condition", value: product.condition },
+    { label: "Category", value: product.category.replace(/-/g, " ") },
+  ];
+  if (isPhone) {
+    specs.push(
+      { label: "RAM", value: product.price > 500000 ? "8 GB" : "6 GB" },
+      { label: "Storage", value: product.price > 600000 ? "256 GB" : "128 GB" },
+      { label: "Colour", value: /black|graphite/i.test(product.name) ? "Black" : "As shown" },
+      { label: "Network", value: "4G / 5G capable (as listed)" },
+      { label: "Battery health", value: used ? "78–88% (sample)" : "New sealed" },
+    );
+  } else if (isLaptop) {
+    specs.push(
+      { label: "RAM", value: "16 GB" },
+      { label: "Storage", value: "512 GB SSD" },
+      { label: "Display", value: '14" Full HD' },
+      { label: "Processor", value: "Intel Core i5 / equivalent" },
+    );
+  } else {
+    specs.push({ label: "Notes", value: "See seller listing for full details" });
+  }
+  const missing = used
+    ? ["Original box may be missing", "Accessories may vary", "Face ID / biometrics: confirm with seller"]
+    : [];
+  return { specs, missing, used };
+}
+
 export function ProductDetailPage({ productId }: { productId: string }) {
   const product = getProduct(productId);
   const [quantity, setQuantity] = useState(1);
@@ -945,14 +1020,14 @@ export function ProductDetailPage({ productId }: { productId: string }) {
             <div className="gallery-thumbs vertical" role="tablist" aria-label="Product images">
               {(gallery ?? []).map((item, index) => (
                 <button
-                  key={item.id}
+                  key={`${item}-${index}`}
                   type="button"
                   role="tab"
                   aria-selected={index === galleryIndex}
                   className={`gallery-thumb${index === galleryIndex ? " is-active" : ""}`}
                   onClick={() => setGalleryIndex(index)}
                 >
-                  <img alt={item.label} src={item.src} style={{ objectPosition: item.position }} />
+                  <img alt={`${product.name} angle ${index + 1}`} src={typeof item === "string" ? item : (item as { src: string }).src} />
                 </button>
               ))}
             </div>

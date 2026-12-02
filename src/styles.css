@@ -6346,3 +6346,89 @@
 .marketplace-logo {
   background: transparent !important;
 }
+
+
+/* Bold transparent Robinson Plaza logo */
+.marketplace-logo {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  background: transparent !important;
+  padding: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.marketplace-logo-img {
+  display: block !important;
+  object-fit: contain !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  height: 52px !important;
+  width: auto !important;
+  max-width: 64px !important;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,0.18));
+}
+@media (max-width: 860px) {
+  .marketplace-logo-img {
+    height: 48px !important;
+    max-width: 56px !important;
+  }
+  .marketplace-topbar-inner {
+    min-height: 56px;
+  }
+}
+
+/* Store cards always show photo banner */
+.store-card-v2 .store-card-banner {
+  height: 110px !important;
+  min-height: 110px !important;
+  background-color: #0a7a2f;
+  background-size: cover !important;
+  background-position: center !important;
+  border-radius: 16px 16px 0 0;
+}
+.store-card-v2 {
+  overflow: hidden;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid var(--marketplace-line, #e5e7eb);
+}
+
+/* Catalog / search live input */
+.catalog-live-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid #bbf7d0;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(10,122,47,0.08);
+}
+.catalog-live-search svg {
+  width: 20px;
+  height: 20px;
+  color: #0a7a2f;
+  flex-shrink: 0;
+}
+.catalog-live-search input {
+  flex: 1;
+  border: 0;
+  outline: none;
+  font-size: 15px;
+  background: transparent;
+  min-width: 0;
+}
+
+.mobile-search-link {
+  display: grid !important;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #0a7a2f;
+}
