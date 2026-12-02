@@ -38,6 +38,10 @@ import { Route as RepairsOnboardRouteImport } from './routes/repairs.onboard'
 import { Route as SellerSlugRouteImport } from './routes/seller.$slug'
 import { Route as StoreSlugRouteImport } from './routes/store.$slug'
 import { Route as RepairsTrackIdRouteImport } from './routes/repairs.track.$id'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as SignupRouteImport } from './routes/signup'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as OwnerRouteImport } from './routes/owner'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -134,6 +138,26 @@ const WishlistRoute = WishlistRouteImport.update({
   path: '/wishlist',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerRoute = OwnerRouteImport.update({
+  id: '/owner',
+  path: '/owner',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CategoryCategoryRoute = CategoryCategoryRouteImport.update({
   id: '/category/$category',
   path: '/category/$category',
@@ -215,6 +239,11 @@ export interface FileRoutesByFullPath {
   '/seller/$slug': typeof SellerSlugRoute
   '/store/$slug': typeof StoreSlugRoute
   '/repairs/track/$id': typeof RepairsTrackIdRoute
+  '/login': typeof LoginRoute
+  '/signup': typeof SignupRoute
+  '/admin': typeof AdminRoute
+  '/owner': typeof OwnerRoute
+
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -246,6 +275,11 @@ export interface FileRoutesByTo {
   '/seller/$slug': typeof SellerSlugRoute
   '/store/$slug': typeof StoreSlugRoute
   '/repairs/track/$id': typeof RepairsTrackIdRoute
+  '/login': typeof LoginRoute
+  '/signup': typeof SignupRoute
+  '/admin': typeof AdminRoute
+  '/owner': typeof OwnerRoute
+
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -278,6 +312,11 @@ export interface FileRoutesById {
   '/seller/$slug': typeof SellerSlugRoute
   '/store/$slug': typeof StoreSlugRoute
   '/repairs/track/$id': typeof RepairsTrackIdRoute
+  '/login': typeof LoginRoute
+  '/signup': typeof SignupRoute
+  '/admin': typeof AdminRoute
+  '/owner': typeof OwnerRoute
+
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -300,7 +339,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/stores'
     | '/terms'
-    | '/wishlist'
+    | '/wishlist' | '/login' | '/signup' | '/admin' | '/owner'
     | '/category/$category'
     | '/collections/$collection'
     | '/product/$productId'
@@ -331,7 +370,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/stores'
     | '/terms'
-    | '/wishlist'
+    | '/wishlist' | '/login' | '/signup' | '/admin' | '/owner'
     | '/category/$category'
     | '/collections/$collection'
     | '/product/$productId'
@@ -362,7 +401,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/stores'
     | '/terms'
-    | '/wishlist'
+    | '/wishlist' | '/login' | '/signup' | '/admin' | '/owner'
     | '/category/$category'
     | '/collections/$collection'
     | '/product/$productId'
@@ -400,6 +439,11 @@ export interface RootRouteChildren {
   ProductProductIdRoute: typeof ProductProductIdRoute
   SellerSlugRoute: typeof SellerSlugRoute
   StoreSlugRoute: typeof StoreSlugRoute
+  LoginRoute: typeof LoginRoute
+  SignupRoute: typeof SignupRoute
+  AdminRoute: typeof AdminRoute
+  OwnerRoute: typeof OwnerRoute
+
 }
 
 declare module '@tanstack/react-router' {
@@ -537,6 +581,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WishlistRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner': {
+      id: '/owner'
+      path: '/owner'
+      fullPath: '/owner'
+      preLoaderRoute: typeof OwnerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/category/$category': {
       id: '/category/$category'
       path: '/category/$category'
@@ -649,6 +721,10 @@ const rootRouteChildren: RootRouteChildren = {
   StoresRoute: StoresRoute,
   TermsRoute: TermsRoute,
   WishlistRoute: WishlistRoute,
+  LoginRoute: LoginRoute,
+  SignupRoute: SignupRoute,
+  AdminRoute: AdminRoute,
+  OwnerRoute: OwnerRoute,
   CategoryCategoryRoute: CategoryCategoryRoute,
   CollectionsCollectionRoute: CollectionsCollectionRoute,
   ProductProductIdRoute: ProductProductIdRoute,
