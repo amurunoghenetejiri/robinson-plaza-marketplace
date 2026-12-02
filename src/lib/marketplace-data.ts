@@ -16945,33 +16945,34 @@ export function getProduct(productId: string): MarketplaceProduct | undefined {
 }
 
 export function filterProducts(list: MarketplaceProduct[], filters: ProductFilters): MarketplaceProduct[] {
-  let result = list.slice();
+  let result = list.slice().filter(Boolean);
   const q = filters.query.trim().toLowerCase();
   if (q) {
     const wantsUk = /uk\s*used|ukused/.test(q);
     const wantsSecond = /second\s*hand|secondhand|used phone|tokunbo/.test(q);
+    const parts = q.split(/\s+/).filter(Boolean);
     result = result.filter((p) => {
-      if (wantsUk) return p.condition === "UK Used" && (
-        /phone|iphone|samsung|tecno|infinix|itel|galaxy|pixel/i.test(`${p.name} ${p.category}`) || !/uk used phones?$/.test(q)
-      ) && (
-        /phone|iphone|samsung|tecno|infinix|itel|galaxy|pixel/i.test(q)
-          ? /phone|iphone|samsung|tecno|infinix|itel|galaxy|pixel/i.test(`${p.name} ${p.category}`)
-          : true
-      );
-      if (wantsSecond) {
-        const isSecond = p.condition === "Secondhand" || p.condition === "UK Used";
-        if (!isSecond) return false;
-        if (/iphone|phone|samsung|tecno|laptop|tv|television/.test(q)) {
-          if (/iphone/.test(q)) return /iphone/i.test(p.name);
-          if (/samsung/.test(q)) return /samsung/i.test(p.name);
-          if (/laptop/.test(q)) return p.category === "laptops" || /laptop/i.test(p.name);
-          if (/tv|television/.test(q)) return /tv|television/i.test(p.name);
-          if (/phone/.test(q)) return p.category === "phones" || /iphone|samsung|tecno|infinix|itel|phone/i.test(p.name);
+      if (!p) return false;
+      const extraTags = (p as MarketplaceProduct & { tags?: string[] }).tags?.join(" ") ?? "";
+      const hay = `${p.name} ${p.brand} ${p.category} ${p.condition} ${extraTags}`.toLowerCase();
+      if (wantsUk) {
+        if (p.condition !== "UK Used") return false;
+        if (parts.some((part) => part.length > 2 && !/uk|used/.test(part))) {
+          return parts.some((part) => part.length > 2 && hay.includes(part));
         }
         return true;
       }
-      const hay = `${p.name} ${p.brand} ${p.category} ${p.condition}`.toLowerCase();
-      return hay.includes(q) || q.split(/\s+/).every((part) => hay.includes(part));
+      if (wantsSecond) {
+        if (!(p.condition === "Secondhand" || p.condition === "UK Used")) return false;
+        if (parts.some((part) => part.length > 2 && !/second|hand|tokunbo|used/.test(part))) {
+          return parts.some((part) => part.length > 2 && hay.includes(part));
+        }
+        return true;
+      }
+      if (hay.includes(q)) return true;
+      if (parts.length > 1 && parts.every((part) => hay.includes(part))) return true;
+      // Related: any meaningful token (e.g. "bar" matches Beauty Bar, chocolate bar)
+      return parts.some((part) => part.length >= 2 && hay.includes(part));
     });
   }
   if (filters.category) result = result.filter((p) => p.category.toLowerCase() === filters.category.toLowerCase());
@@ -16997,6 +16998,7 @@ export function filterProducts(list: MarketplaceProduct[], filters: ProductFilte
   }
   return result;
 }
+
 
 export function formatNaira(amount: number): string {
   return new Intl.NumberFormat("en-NG", {

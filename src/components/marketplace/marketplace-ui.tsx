@@ -397,7 +397,7 @@ function ProductCard({ product, compact = false }: { product: MarketplaceProduct
   const saved = wishlist.includes(product.id);
 
   return (
-    <article className={`product-card${compact ? " product-card-compact" : ""}`}>
+    <article className={`product-card${compact ? " product-card-compact" : ""}${product.category === "fashion" || product.category === "beauty" ? " art-card" : ""}`}>
       <div className="product-card-image-wrap">
         <Link aria-label={`View ${product.name}`} className="product-card-image-link" params={{ productId: product.id }} to="/product/$productId">
           <img alt={product.name} className="product-card-image" loading="lazy" src={product.image} />
@@ -649,16 +649,44 @@ export function ProductCatalogPage({ title = "All Products", description = "Brow
   return (
     <div className="listing-page">
       <div className="page-intro"><div><p className="eyebrow">Robinson Plaza marketplace</p><h1>{title}</h1><p>{description}</p></div>
-      <div className="catalog-live-search">
-        <Search aria-hidden="true" />
-        <input
-          aria-label="Search products"
-          autoFocus={title.toLowerCase().includes("search")}
-          placeholder="Search products, brands, UK used, secondhand..."
-          value={filters.query}
-          onChange={(e) => setFilters((c) => ({ ...c, query: e.target.value }))}
-        />
-      </div>
+      <section className="search-hero-panel">
+        <div className="search-hero-copy">
+          <p className="search-eyebrow">Robinson Plaza search</p>
+          <h1>{title}</h1>
+          <p>{description}</p>
+        </div>
+        <div className="catalog-live-search search-hero-input">
+          <Search aria-hidden="true" />
+          <input
+            aria-label="Search products"
+            autoFocus={title.toLowerCase().includes("search")}
+            placeholder="Try iPhone, secondhand, UK used, sneakers, bar..."
+            value={filters.query}
+            onChange={(e) => setFilters((c) => ({ ...c, query: e.target.value }))}
+          />
+          {filters.query ? (
+            <button
+              type="button"
+              className="search-clear-btn"
+              onClick={() => setFilters((c) => ({ ...c, query: "" }))}
+            >
+              Clear
+            </button>
+          ) : null}
+        </div>
+        <div className="search-chip-row">
+          {["iPhone", "Samsung", "UK Used", "Secondhand", "Laptop", "Sneakers"].map((chip) => (
+            <button
+              key={chip}
+              type="button"
+              className="search-chip"
+              onClick={() => setFilters((c) => ({ ...c, query: chip }))}
+            >
+              {chip}
+            </button>
+          ))}
+        </div>
+      </section>
 <Link className="breadcrumb-link" to="/"><House aria-hidden="true" /> Home <ChevronRight aria-hidden="true" /> {title}</Link></div>
       <div className="catalog-toolbar"><span><strong>{visibleProducts.length}</strong> products</span><label className="sort-control"><ArrowDownWideNarrow aria-hidden="true" /><span>Sort by</span><select aria-label="Sort products" onChange={(event) => setSortOrder(event.target.value as SortOrder)} value={sortOrder}><option value="recommended">Recommended</option><option value="newest">Newest</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="rating">Top rated</option></select></label></div>
       <details className="filter-panel">

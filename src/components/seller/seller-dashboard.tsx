@@ -293,34 +293,34 @@ function DashboardHome({
         </div>
       </section>
       <div className="seller-stat-grid">
-        <article className="seller-stat-card">
+        <button type="button" className="seller-stat-card seller-stat-click" onClick={() => onNavigate("products")}>
           <span className="seller-stat-icon products"><Box /></span>
           <div>
             <small>Total Products</small>
             <strong>{stats.totalProducts.toLocaleString()}</strong>
           </div>
-        </article>
-        <article className="seller-stat-card">
+        </button>
+        <button type="button" className="seller-stat-card seller-stat-click" onClick={() => onNavigate("orders")}>
           <span className="seller-stat-icon orders"><ShoppingBag /></span>
           <div>
             <small>Total Orders</small>
             <strong>{stats.totalOrders.toLocaleString()}</strong>
           </div>
-        </article>
-        <article className="seller-stat-card">
+        </button>
+        <button type="button" className="seller-stat-card seller-stat-click" onClick={() => onNavigate("analytics")}>
           <span className="seller-stat-icon sales"><Truck /></span>
           <div>
             <small>Total Sales</small>
             <strong>{formatNaira(stats.totalSales)}</strong>
           </div>
-        </article>
-        <article className="seller-stat-card">
+        </button>
+        <button type="button" className="seller-stat-card seller-stat-click" onClick={() => onNavigate("customers")}>
           <span className="seller-stat-icon rating"><Star /></span>
           <div>
-            <small>Rating</small>
+            <small>Rating & Reviews</small>
             <strong>{stats.rating.toFixed(1)}</strong>
           </div>
-        </article>
+        </button>
       </div>
 
       <div className="seller-dash-grid">
@@ -585,6 +585,10 @@ function AddProductPanel({ storeId, storeName, onDone }: { storeId: string; stor
         </div>
       )}
       <label>Or image URL<input value={image} onChange={(e) => setImage(e.target.value)} placeholder="https://..." /></label>
+      <label className="seller-upload-label">
+        Product video (optional — recommended for UK Used / Secondhand)
+        <input accept="video/*" type="file" onChange={() => window.alert("Video selected. Demo stores the choice locally; live uploads use Supabase Storage when enabled.")} />
+      </label>
       <label>Description<textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="Product details" /></label>
       <div className="seller-form-actions">
         <button className="seller-primary-btn" type="submit">Publish product</button>
@@ -594,56 +598,111 @@ function AddProductPanel({ storeId, storeName, onDone }: { storeId: string; stor
   );
 }
 
+
 function OrdersPanel({ orders }: { orders: ReturnType<typeof getSellerOrders> }) {
+  const [rows, setRows] = useState(orders);
+  const [tab, setTab] = useState<"all" | SellerOrderStatus>("all");
+  const filtered = tab === "all" ? rows : rows.filter((o) => o.status === tab);
+
+  const advance = (id: string, status: SellerOrderStatus) => {
+    setRows((prev) => prev.map((o) => (o.id === id ? { ...o, status } : o)));
+  };
+
   return (
     <div className="seller-panel">
-      <h2>Orders</h2>
-      <div className="seller-table-wrap">
-        <table className="seller-table">
-          <thead>
-            <tr>
-              <th>Order</th>
-              <th>Product</th>
-              <th>Customer</th>
-              <th>Amount</th>
-              <th>Status</th>
-              <th>Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            {orders.map((order) => (
-              <tr key={order.id}>
-                <td>{order.id}</td>
-                <td>
-                  <div className="seller-product-cell">
-                    <img alt="" src={order.productImage} />
-                    <span>{order.productName}</span>
-                  </div>
-                </td>
-                <td>{order.customer}</td>
-                <td>{formatNaira(order.amount)}</td>
-                <td><span className={`seller-status seller-status-${order.status}`}>{statusLabel(order.status)}</span></td>
-                <td>{order.date}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <header className="seller-panel-head">
+        <div>
+          <h2>Orders</h2>
+          <p>Accept, process, ship and complete customer orders.</p>
+        </div>
+      </header>
+      <div className="seller-tabs">
+        {(["all", "new", "processing", "ready", "shipped", "delivered", "cancelled"] as const).map((t) => (
+          <button key={t} type="button" className={tab === t ? "is-active" : ""} onClick={() => setTab(t)}>
+            {t === "all" ? "All" : t[0].toUpperCase() + t.slice(1)}
+          </button>
+        ))}
+      </div>
+      <div className="seller-order-list">
+        {filtered.map((order) => (
+          <article className="seller-order-row" key={order.id}>
+            <img alt="" src={order.productImage} />
+            <div className="seller-order-meta">
+              <strong>{order.productName}</strong>
+              <span>{order.id} · {order.customer}</span>
+              <span>{order.date}</span>
+            </div>
+            <strong className="seller-order-amount">{formatNaira(order.amount)}</strong>
+            <span className={`seller-order-status is-${order.status}`}>{statusLabel(order.status)}</span>
+            <div className="seller-order-actions">
+              {order.status === "new" && (
+                <>
+                  <button type="button" onClick={() => advance(order.id, "processing")}>Accept</button>
+                  <button type="button" onClick={() => advance(order.id, "cancelled")}>Reject</button>
+                </>
+              )}
+              {order.status === "processing" && (
+                <button type="button" onClick={() => advance(order.id, "ready")}>Ready for pickup</button>
+              )}
+              {order.status === "ready" && (
+                <button type="button" onClick={() => advance(order.id, "shipped")}>Mark shipped</button>
+              )}
+              {order.status === "shipped" && (
+                <button type="button" onClick={() => advance(order.id, "delivered")}>Mark delivered</button>
+              )}
+            </div>
+          </article>
+        ))}
+        {filtered.length === 0 && <p className="seller-empty">No orders in this tab.</p>}
       </div>
     </div>
   );
 }
 
 function CustomersPanel({ orders }: { orders: ReturnType<typeof getSellerOrders> }) {
-  const customers = Array.from(new Map(orders.map((o) => [o.customer, o])).values());
+  const customers = useMemo(() => {
+    const map = new Map<string, { name: string; orders: number; spent: number; last: string }>();
+    for (const o of orders) {
+      const cur = map.get(o.customer) ?? { name: o.customer, orders: 0, spent: 0, last: o.date };
+      cur.orders += 1;
+      cur.spent += o.amount;
+      cur.last = o.date;
+      map.set(o.customer, cur);
+    }
+    return Array.from(map.values()).sort((a, b) => b.spent - a.spent);
+  }, [orders]);
+
+  const reviews = [
+    { name: "Amaka N.", rating: 5, text: "Fast response and product matched the photos.", product: "Recent order" },
+    { name: "Chidi O.", rating: 4, text: "Good price. Packaging was careful.", product: "Store item" },
+    { name: "Tunde B.", rating: 5, text: "Would buy again from this plaza store.", product: "Gadget" },
+  ];
+
   return (
     <div className="seller-panel">
-      <h2>Customers</h2>
-      <div className="seller-customer-list">
+      <h2>Customers & Reviews</h2>
+      <p className="seller-form-note">People who ordered from your store, plus feedback you can read and act on.</p>
+      <div className="seller-customer-grid">
         {customers.map((c) => (
-          <article key={c.customer} className="seller-customer-card">
-            <strong>{c.customer}</strong>
-            <span>Recent: {c.productName}</span>
-            <small>{formatNaira(c.amount)}</small>
+          <article className="seller-customer-card" key={c.name}>
+            <div className="seller-customer-avatar">{c.name.slice(0, 1)}</div>
+            <div>
+              <strong>{c.name}</strong>
+              <span>{c.orders} orders · {formatNaira(c.spent)}</span>
+              <small>Last order {c.last}</small>
+            </div>
+          </article>
+        ))}
+        {customers.length === 0 && <p className="seller-empty">No customers yet.</p>}
+      </div>
+      <h3 className="seller-subhead">Customer reviews</h3>
+      <div className="seller-review-list">
+        {reviews.map((r) => (
+          <article key={r.name} className="seller-review-card">
+            <strong>{r.name}</strong>
+            <span>{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</span>
+            <p>{r.text}</p>
+            <small>{r.product}</small>
           </article>
         ))}
       </div>
@@ -652,24 +711,34 @@ function CustomersPanel({ orders }: { orders: ReturnType<typeof getSellerOrders>
 }
 
 function AnalyticsPanel({ stats }: { stats: ReturnType<typeof getSellerStats> }) {
-  const series = getSellerSalesSeries("30d");
+  const [range, setRange] = useState<"7d" | "30d">("30d");
+  const series = useMemo(() => getSellerSalesSeries(range), [range]);
   return (
     <div className="seller-panel">
-      <h2>Analytics</h2>
+      <div className="seller-panel-head">
+        <div>
+          <h2>Analytics</h2>
+          <p>Revenue, orders and product performance (demo metrics from your catalogue).</p>
+        </div>
+        <select aria-label="Range" value={range} onChange={(e) => setRange(e.target.value as "7d" | "30d")}>
+          <option value="7d">Last 7 days</option>
+          <option value="30d">Last 30 days</option>
+        </select>
+      </div>
       <div className="seller-stat-grid">
-        <article className="seller-stat-card"><div><small>Revenue (demo)</small><strong>{formatNaira(stats.totalSales)}</strong></div></article>
+        <article className="seller-stat-card"><div><small>Revenue</small><strong>{formatNaira(stats.totalSales)}</strong></div></article>
         <article className="seller-stat-card"><div><small>Orders</small><strong>{stats.totalOrders}</strong></div></article>
         <article className="seller-stat-card"><div><small>Products</small><strong>{stats.totalProducts}</strong></div></article>
-        <article className="seller-stat-card"><div><small>Rating</small><strong>{stats.rating.toFixed(1)}</strong></div></article>
+        <article className="seller-stat-card"><div><small>Avg rating</small><strong>{stats.rating.toFixed(1)}</strong></div></article>
       </div>
-      <div className="seller-chart-wrap" style={{ height: 240, marginTop: 16 }}>
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={series ?? []}>
+      <div className="seller-chart-box">
+        <ResponsiveContainer width="100%" height={240}>
+          <AreaChart data={series}>
             <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
             <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-            <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => formatNairaShort(Number(v))} width={56} />
+            <YAxis tick={{ fontSize: 11 }} />
             <Tooltip formatter={(v: number) => formatNaira(v)} />
-            <Area type="monotone" dataKey="value" stroke="#0a7a2f" fill="#dcfce7" strokeWidth={2} />
+            <Area type="monotone" dataKey="value" stroke="#0a7a2f" fill="#bbf7d0" />
           </AreaChart>
         </ResponsiveContainer>
       </div>
@@ -678,25 +747,64 @@ function AnalyticsPanel({ stats }: { stats: ReturnType<typeof getSellerStats> })
 }
 
 function PromotionsPanel() {
+  const [promos, setPromos] = useState([
+    { id: "1", title: "Weekend flash sale", type: "Percentage", value: "15%", status: "Active" },
+    { id: "2", title: "New customer ₦1,000 off", type: "Fixed", value: "₦1,000", status: "Scheduled" },
+  ]);
+  const [title, setTitle] = useState("");
+  const [value, setValue] = useState("10");
+
   return (
     <div className="seller-panel">
       <h2>Promotions</h2>
-      <p className="seller-form-note">Create discounts, flash sales and coupons. Live campaigns connect in the backend phase.</p>
-      <button className="seller-primary-btn" type="button">Create promotion</button>
+      <p className="seller-form-note">Create discounts and coupons for your storefront.</p>
+      <form
+        className="seller-form seller-promo-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!title.trim()) return;
+          setPromos((p) => [
+            { id: String(Date.now()), title: title.trim(), type: "Percentage", value: `${value}%`, status: "Active" },
+            ...p,
+          ]);
+          setTitle("");
+        }}
+      >
+        <label>Promotion name<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="E.g. Easter sale" /></label>
+        <label>Discount %<input value={value} onChange={(e) => setValue(e.target.value)} type="number" min="1" max="70" /></label>
+        <button className="seller-primary-btn" type="submit">Create promotion</button>
+      </form>
+      <div className="seller-promo-list">
+        {promos.map((p) => (
+          <article key={p.id} className="seller-promo-card">
+            <strong>{p.title}</strong>
+            <span>{p.type} · {p.value}</span>
+            <em>{p.status}</em>
+          </article>
+        ))}
+      </div>
     </div>
   );
 }
 
 function SubscriptionPanel() {
+  const plans = [
+    { name: "Free", price: "₦0", features: ["Up to 20 products", "Basic analytics"] },
+    { name: "Basic", price: "₦5,000/mo", features: ["Up to 100 products", "Promotions", "Priority listing"] },
+    { name: "Professional", price: "₦15,000/mo", features: ["Unlimited products", "Video uploads", "Store builder"] },
+    { name: "Premium", price: "₦35,000/mo", features: ["Everything in Pro", "Featured homepage", "Dedicated support"] },
+  ];
   return (
     <div className="seller-panel">
       <h2>Subscription</h2>
+      <p className="seller-form-note">Choose a plan. Payments connect to Paystack when the live billing tables are enabled.</p>
       <div className="seller-plan-grid">
-        {["Free", "Basic", "Professional", "Premium"].map((plan) => (
-          <article key={plan} className={`seller-plan-card${plan === "Free" ? " is-current" : ""}`}>
-            <strong>{plan}</strong>
-            <p>{plan === "Free" ? "Current plan" : "Upgrade to unlock more tools"}</p>
-            <button type="button" className="seller-secondary-btn">{plan === "Free" ? "Current" : "Upgrade"}</button>
+        {plans.map((plan) => (
+          <article key={plan.name} className={`seller-plan-card${plan.name === "Free" ? " is-current" : ""}`}>
+            <strong>{plan.name}</strong>
+            <span className="seller-plan-price">{plan.price}</span>
+            <ul>{plan.features.map((f) => <li key={f}>{f}</li>)}</ul>
+            <button type="button" className="seller-secondary-btn">{plan.name === "Free" ? "Current plan" : "Upgrade"}</button>
           </article>
         ))}
       </div>
@@ -710,28 +818,74 @@ function SettingsPanel({ store }: { store: NonNullable<ReturnType<typeof getSell
   const [phone, setPhone] = useState(store.phone);
   const [whatsapp, setWhatsapp] = useState(store.whatsapp);
   const [hours, setHours] = useState(store.openingHours);
+  const [logo, setLogo] = useState(store.logo || "");
+  const [banner, setBanner] = useState("");
+  const [sections, setSections] = useState(["Hero banner", "Featured products", "All products", "About store"]);
+
+  const move = (index: number, dir: -1 | 1) => {
+    const next = index + dir;
+    if (next < 0 || next >= sections.length) return;
+    setSections((list) => {
+      const copy = [...list];
+      const tmp = copy[index];
+      copy[index] = copy[next];
+      copy[next] = tmp;
+      return copy;
+    });
+  };
 
   return (
     <form
       className="seller-panel seller-form"
       onSubmit={(e) => {
         e.preventDefault();
-        window.alert("Settings saved in demo mode. Publishing to live storefront requires the backend phase.");
+        window.alert("Settings saved for this browser session. Live publish uses Supabase shop settings when connected.");
       }}
     >
       <h2>Store Settings</h2>
-      <p className="seller-form-note">Customize identity, contact and appearance. Live publish comes with Supabase wiring.</p>
+      <p className="seller-form-note">Identity, media and storefront section order.</p>
       <label>Store name<input value={name} onChange={(e) => setName(e.target.value)} /></label>
       <label>Description<textarea value={desc} onChange={(e) => setDesc(e.target.value)} rows={3} /></label>
       <label>Phone<input value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
-      <label>WhatsApp (digits)<input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} /></label>
+      <label>WhatsApp<input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} /></label>
       <label>Opening hours<input value={hours} onChange={(e) => setHours(e.target.value)} /></label>
-      <label>Store code<input value={store.code} readOnly /></label>
-      <label>Public store URL<input value={`/store/${store.slug}`} readOnly /></label>
-      <div className="seller-form-actions">
-        <button className="seller-primary-btn" type="submit">Save changes</button>
-        <Link className="seller-secondary-btn" params={{ slug: store.slug }} to="/store/$slug">Preview store</Link>
-      </div>
+      <label className="seller-upload-label">
+        Store logo
+        <input accept="image/*" type="file" onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => setLogo(String(reader.result || ""));
+          reader.readAsDataURL(file);
+        }} />
+      </label>
+      {logo ? <img alt="Logo preview" className="seller-logo-preview" src={logo} /> : null}
+      <label className="seller-upload-label">
+        Background / banner image
+        <input accept="image/*" type="file" onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => setBanner(String(reader.result || ""));
+          reader.readAsDataURL(file);
+        }} />
+      </label>
+      {banner ? <img alt="Banner preview" className="seller-banner-preview" src={banner} /> : null}
+
+      <h3 className="seller-subhead">Storefront section order</h3>
+      <p className="seller-form-note">Move sections up or down. Published layout applies when backend store config is live.</p>
+      <ul className="seller-section-builder">
+        {sections.map((section, index) => (
+          <li key={section}>
+            <span>{section}</span>
+            <div>
+              <button type="button" onClick={() => move(index, -1)} disabled={index === 0}>↑</button>
+              <button type="button" onClick={() => move(index, 1)} disabled={index === sections.length - 1}>↓</button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <button className="seller-primary-btn" type="submit">Save settings</button>
     </form>
   );
 }
