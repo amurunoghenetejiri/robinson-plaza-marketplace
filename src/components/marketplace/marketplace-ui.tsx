@@ -23,6 +23,7 @@ import {
   Mail,
   MapPin,
   Menu,
+  MessageCircle,
   Minus,
   Monitor,
   Plus,
@@ -57,8 +58,11 @@ import {
   stores,
   type MarketplaceProduct,
   type MarketplaceStore,
-  type ProductFilters,
+  type ProductFilters,, getStoreBranding, stores as allStoresList,
+  getStoreBySlug,
+  getStoreProducts,
 } from "@/lib/marketplace-data";
+// store branding helpers imported below if needed
 import { useMarketplace } from "@/components/marketplace/marketplace-provider";
 import plazaHero from "@/assets/robinson-plaza-hero.webp";
 import { FloatingCartFab } from "@/components/marketplace/floating-cart-fab";
@@ -346,17 +350,30 @@ function CategoryShortcuts() {
 }
 
 function StoreCard({ store }: { store: MarketplaceStore }) {
+  const branding = getStoreBranding(store.id);
   return (
-    <article className="store-card">
-          <Link className="store-card-main" params={{ slug: store.slug }} to="/store/$slug">
-        <span className="store-avatar">{store.initials}</span>
-        <span className="store-card-copy">
-          <strong>{store.name} {store.verified && <BadgeCheck aria-label="Verified store" />}</strong>
-          <span className="store-rating"><Star aria-hidden="true" /> {store.rating.toFixed(1)} <small>({store.reviews.toLocaleString()} reviews)</small></span>
-          <span className="store-card-location"><MapPin aria-hidden="true" /> Robinson Plaza, Warri</span>
-        </span>
-      </Link>
-      <Link className="store-visit-link" params={{ slug: store.slug }} to="/store/$slug">Visit Store <ArrowRight aria-hidden="true" /></Link>
+    <article className="store-card store-card-v2">
+      <div className="store-card-banner" style={{ backgroundImage: `linear-gradient(120deg, rgba(8,40,22,0.55), rgba(8,40,22,0.15)), url(${branding.bannerImage})` }} />
+      <div className="store-card-body">
+        <div className="store-card-top">
+          <span className="store-avatar store-card-logo">{store.initials}</span>
+          <div className="store-card-copy">
+            <strong>
+              {store.name}
+              {store.verified && <span className="verified-chip"><BadgeCheck aria-hidden="true" /> Verified</span>}
+            </strong>
+            <span className="store-rating">
+              <Star aria-hidden="true" /> {store.rating.toFixed(1)}{" "}
+              <small>({store.reviews >= 1000 ? `${(store.reviews / 1000).toFixed(1)}k` : store.reviews} reviews)</small>
+            </span>
+            <span className="store-card-desc">{store.description}</span>
+            <span className="store-card-location"><MapPin aria-hidden="true" /> {store.location}</span>
+          </div>
+        </div>
+        <Link className="store-visit-link" params={{ slug: store.slug }} to="/store/$slug">
+          Visit Store <ArrowRight aria-hidden="true" />
+        </Link>
+      </div>
       {store.topSeller && <span className="top-seller-badge">Top Seller</span>}
     </article>
   );
@@ -643,60 +660,241 @@ export function ProductCatalogPage({ title = "All Products", description = "Brow
 export function StoreDirectoryPage() {
   const orderedStores = [...stores].sort((a, b) => b.rating - a.rating);
   return (
-    <div className="listing-page">
-      <div className="page-intro"><div><p className="eyebrow">Meet the marketplace</p><h1>Stores at Robinson Plaza</h1><p>Browse verified stores and discover what each one has to offer.</p></div><Link className="breadcrumb-link" to="/"><House aria-hidden="true" /> Home <ChevronRight aria-hidden="true" /> Stores</Link></div>
-      <div className="store-directory-stats"><span><Store aria-hidden="true" /><strong>{stores.length}</strong> stores</span><span><BadgeCheck aria-hidden="true" /><strong>{stores.filter((store) => store.verified).length}</strong> verified</span><span><MapPin aria-hidden="true" /> Robinson Plaza, Warri</span></div>
-      <div className="store-directory-grid">{orderedStores.map((store) => <StoreCard key={store.id} store={store} />)}</div>
+    <div className="stores-directory-page">
+      <section className="stores-hero-banner">
+        <div className="stores-hero-copy">
+          <h1>
+            Explore Our <span>Verified Stores</span>
+          </h1>
+          <p>Shop from top-rated stores at Robinson Plaza and enjoy the best deals.</p>
+          <Link className="discover-stores-btn" to="/stores">
+            Discover Stores <ArrowRight aria-hidden="true" />
+          </Link>
+        </div>
+        <div className="stores-hero-side">
+          <div className="trusted-stores-badge">
+            <ShieldCheck aria-hidden="true" />
+            <div>
+              <strong>Trusted Stores</strong>
+              <span>Verified & Secure</span>
+              <small>Shop Confidently at Robinson Plaza</small>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="stores-trust-row">
+        <div><Truck aria-hidden="true" /><strong>Fast Delivery</strong><span>Across Warri</span></div>
+        <div><ShieldCheck aria-hidden="true" /><strong>Secure Shopping</strong><span>Powered by Paystack</span></div>
+        <div><MessageCircle aria-hidden="true" /><strong>24/7 Support</strong><span>Always Here</span></div>
+        <div><Gift aria-hidden="true" /><strong>Best Prices</strong><span>Great Deals</span></div>
+      </div>
+
+      <div className="stores-directory-head">
+        <h2>
+          <Store aria-hidden="true" /> Our Stores <small>({stores.length})</small>
+        </h2>
+        <p>Discover amazing stores, each with unique products and great offers.</p>
+      </div>
+
+      <div className="store-directory-grid store-directory-grid-v2">
+        {orderedStores.map((store) => (
+          <StoreCard key={store.id} store={store} />
+        ))}
+      </div>
+
+      <section className="become-seller-banner">
+        <div>
+          <span className="become-seller-icon" aria-hidden="true">👑</span>
+          <div>
+            <strong>Become a Store Owner</strong>
+            <p>Open your store at Robinson Plaza today!</p>
+          </div>
+        </div>
+        <Link className="start-selling-btn" to="/contact">
+          Start Selling
+        </Link>
+      </section>
     </div>
   );
 }
 
 export function StorefrontPage({ storeSlug }: { storeSlug: string }) {
-  const store = stores.find((item) => item.slug === storeSlug);
+  const store = getStoreBySlug(storeSlug);
+  const [activeCategory, setActiveCategory] = useState("all");
+  const [storeQuery, setStoreQuery] = useState("");
   const [following, setFollowing] = useState(false);
-  if (!store) return <EmptyPage title="Store not found" description="This store is not available in the sample marketplace." />;
-  const storeProducts = products.filter((product) => product.storeId === store.id);
+  const navigate = useNavigate();
+  const { cartCount } = useMarketplace();
+
+  if (!store) {
+    return (
+      <div className="store-universe store-not-found">
+        <h1>Store not found</h1>
+        <p>This store is not listed on Robinson Plaza yet.</p>
+        <Link to="/stores">Back to stores</Link>
+      </div>
+    );
+  }
+
+  const branding = getStoreBranding(store.id);
+  const storeProducts = getStoreProducts(store.id);
+  const q = storeQuery.trim().toLowerCase();
+  const filtered = storeProducts.filter((product) => {
+    const matchesQuery =
+      !q ||
+      product.name.toLowerCase().includes(q) ||
+      product.brand.toLowerCase().includes(q) ||
+      product.category.toLowerCase().includes(q);
+    if (!matchesQuery) return false;
+    if (activeCategory === "all") return true;
+    const cat = activeCategory.toLowerCase();
+    const hay = `${product.name} ${product.category} ${product.brand}`.toLowerCase();
+    if (cat === "phones") return product.category === "phones";
+    if (cat === "laptops") return product.category === "laptops";
+    if (cat === "desktops") return product.category === "desktops";
+    if (cat === "accessories" || cat === "headphones" || cat === "chargers" || cat === "watches")
+      return product.category === "accessories";
+    if (cat === "shoes") return /shoe|sneaker|heel|runner/i.test(hay);
+    if (cat === "bags") return /bag|handbag|tote|crossbody/i.test(hay);
+    if (cat === "mens" || cat === "womens") return product.category === "fashion";
+    if (cat === "skincare" || cat === "makeup" || cat === "perfume" || cat === "hair")
+      return product.category === "beauty";
+    if (cat === "consoles" || cat === "controllers") return product.category === "gaming";
+    if (cat === "kitchen" || cat === "appliances" || cat === "living")
+      return product.category === "appliances" || product.category === "home-living";
+    return product.category.includes(cat) || hay.includes(cat);
+  });
+
+  const wa = `https://wa.me/${store.whatsapp}?text=${encodeURIComponent(`Hi ${store.name}, I found you on Robinson Plaza.`)}`;
+  const productCount = storeProducts.length;
+
   return (
-    <div className="storefront-page">
-      <div className="storefront-hero">
-        <div className="storefront-hero-bg" aria-hidden="true" />
-        <div className="storefront-hero-inner">
-          <div className="storefront-identity">
-            <div className="store-avatar storefront-avatar">{store.initials}</div>
-            <div className="storefront-info">
-              <p className="eyebrow">Robinson Plaza vendor</p>
-              <h1>{store.name} {store.verified && <BadgeCheck aria-label="Verified store" />}</h1>
-              <p className="storefront-desc">{store.description}</p>
-              <div className="storefront-meta-row">
-                <span className="store-rating"><Star aria-hidden="true" /> {store.rating.toFixed(1)} <small>({store.reviews.toLocaleString()} reviews)</small></span>
-                <span className="storefront-location"><MapPin aria-hidden="true" /> {store.location}</span>
-              </div>
+    <div className="store-universe">
+      <header className="store-universe-header">
+        <div className="store-universe-header-inner">
+          <button className="leave-store-btn" onClick={() => navigate({ to: "/stores" })} type="button">
+            ← Leave store
+          </button>
+          <div className="store-universe-brand">
+            <span className="store-avatar store-universe-logo">{store.initials}</span>
+            <div>
+              <strong>{store.name}</strong>
+              <small>{store.code} · Robinson Plaza</small>
             </div>
           </div>
-          <div className="storefront-actions">
-            <Button className="follow-store-btn" onClick={() => setFollowing((current) => !current)} variant={following ? "outline" : "default"}>
-              {following ? <Check /> : <Heart />}
-              {following ? "Following" : "Follow Store"}
-            </Button>
-            <Link className="storefront-chat-link" params={{ slug: store.slug }} to="/store/$slug">Visit store profile</Link>
+          <form
+            className="store-universe-search"
+            onSubmit={(e) => {
+              e.preventDefault();
+            }}
+          >
+            <Search aria-hidden="true" />
+            <input
+              aria-label="Search in this store"
+              onChange={(e) => setStoreQuery(e.target.value)}
+              placeholder="Search in this store..."
+              value={storeQuery}
+            />
+          </form>
+          <div className="store-universe-actions">
+            <Link aria-label="Wishlist" to="/wishlist">
+              <Heart aria-hidden="true" />
+            </Link>
+            <Link aria-label="Cart" to="/cart">
+              <ShoppingCart aria-hidden="true" />
+              {cartCount > 0 && <small>{cartCount}</small>}
+            </Link>
           </div>
         </div>
+      </header>
+
+      <section className="store-hero-banner">
+        <div className="store-hero-left">
+          <div className="store-hero-identity">
+            <span className="store-avatar store-hero-logo">{store.initials}</span>
+            <div>
+              <h1>
+                {store.name} {store.verified && <span className="verified-pill"><BadgeCheck aria-hidden="true" /> Verified Store</span>}
+              </h1>
+              <p className="store-hero-rating">
+                <Star aria-hidden="true" /> {store.rating.toFixed(1)} ({store.reviews.toLocaleString()} reviews)
+              </p>
+              <p className="store-hero-meta">
+                Store Code: {store.code} · Location: {store.location}
+              </p>
+              <p className="store-hero-meta">
+                Contact: {store.phone}
+              </p>
+            </div>
+          </div>
+          <div className="store-hero-cta-row">
+            <button className={`follow-store-btn${following ? " is-following" : ""}`} onClick={() => setFollowing((v) => !v)} type="button">
+              {following ? "Following" : "Follow Store"}
+            </button>
+            <a className="contact-store-btn" href={wa} rel="noreferrer" target="_blank">
+              Contact
+            </a>
+            <a className="whatsapp-store-btn" href={wa} rel="noreferrer" target="_blank">
+              <img alt="" className="whatsapp-logo" src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" />
+              WhatsApp
+            </a>
+          </div>
+        </div>
+        <div className="store-hero-right" style={{ backgroundImage: `linear-gradient(100deg, rgba(6,40,20,0.72), rgba(6,40,20,0.25)), url(${branding.bannerImage})` }}>
+          <div className="store-hero-promo">
+            <h2>{branding.tagline}</h2>
+            <p>{branding.motto}</p>
+            <button className={`follow-store-btn light${following ? " is-following" : ""}`} onClick={() => setFollowing((v) => !v)} type="button">
+              {following ? "Following" : "Follow Store"}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div className="store-category-tabs" role="tablist" aria-label="Store categories">
+        {branding.categories.map((tab) => (
+          <button
+            key={tab.id}
+            className={activeCategory === tab.id ? "is-active" : ""}
+            onClick={() => setActiveCategory(tab.id)}
+            role="tab"
+            type="button"
+          >
+            {tab.label}
+            {tab.id === "all" ? ` (${productCount})` : ""}
+          </button>
+        ))}
       </div>
 
-      <div className="storefront-stats">
-        <div className="storefront-stat"><Store aria-hidden="true" /><div><strong>{store.productCount}</strong><span>Listed products</span></div></div>
-        <div className="storefront-stat"><BadgeCheck aria-hidden="true" /><div><strong>{store.verified ? "Verified" : "Active"}</strong><span>{store.verified ? "Trusted seller" : "Marketplace store"}</span></div></div>
-        <div className="storefront-stat"><Star aria-hidden="true" /><div><strong>{store.rating.toFixed(1)}</strong><span>{store.reviews.toLocaleString()} reviews</span></div></div>
-        <div className="storefront-stat"><MapPin aria-hidden="true" /><div><strong>Warri</strong><span>Robinson Plaza</span></div></div>
+      <div className="store-services-row">
+        {branding.services.map((service) => (
+          <div className="store-service-card" key={service.id}>
+            {service.id === "delivery" && <Truck aria-hidden="true" />}
+            {service.id === "returns" && <RotateCcw aria-hidden="true" />}
+            {service.id === "pay" && <ShieldCheck aria-hidden="true" />}
+            {service.id === "support" && <MessageCircle aria-hidden="true" />}
+            <div>
+              <strong>{service.title}</strong>
+              <span>{service.subtitle}</span>
+            </div>
+          </div>
+        ))}
       </div>
 
-      <div className="home-section storefront-products">
-        <SectionHeading title={`${store.name} products`} link={<Link to="/products">View all products <ArrowRight aria-hidden="true" /></Link>} />
-        <ProductGrid items={storeProducts} emptyText="This store has no sample products yet." />
-      </div>
+      <section className="store-products-section">
+        <div className="store-products-head">
+          <h2>
+            {activeCategory === "all" ? "All products" : branding.categories.find((c) => c.id === activeCategory)?.label}
+            <small>{filtered.length} items</small>
+          </h2>
+        </div>
+        <ProductGrid emptyText="No products in this category yet." items={filtered} />
+      </section>
     </div>
   );
 }
+
 
 function getProductGallery(product: MarketplaceProduct) {
   // Sample multi-angle gallery using the primary image with position variants
@@ -777,7 +975,8 @@ export function ProductDetailPage({ productId }: { productId: string }) {
   if (!product) return <EmptyPage title="Product not found" description="This product is not available in the sample catalogue." />;
   const store = getStore(product.storeId);
   const saved = wishlist.includes(product.id);
-  const related = products.filter((item) => item.id !== product.id && item.category === product.category).slice(0, 4);
+  const related = products.filter((item) => item.id !== product.id && item.category === product.category).slice(0, 8);
+  const sameStore = products.filter((item) => item.id !== product.id && item.storeId === product.storeId).slice(0, 8);
   const gallery = getProductGallery(product);
   const sampleReviews = getSampleReviews(product);
   const activeImage = gallery[galleryIndex] ?? gallery[0];
@@ -949,11 +1148,11 @@ export function ProductDetailPage({ productId }: { productId: string }) {
         </div>
       </section>
 
+      {sameStore.length > 0 && (
+        <ProductShelf collection="best-sellers" items={sameStore} title="More from this seller" />
+      )}
       {related.length > 0 && (
-        <section className="home-section detail-related">
-          <SectionHeading title="More in this category" />
-          <ProductGrid items={related} />
-        </section>
+        <ProductShelf collection="recommended" items={related} title="More in this category" />
       )}
 
       {lightboxOpen && (
