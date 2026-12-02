@@ -264,11 +264,28 @@ function Header() {
 function MobileNavigation() {
   const { cartCount } = useMarketplace();
   return (
-    <nav aria-label="Mobile shortcuts" className="mobile-bottom-nav">
-      <Link activeOptions={{ exact: true }} activeProps={{ className: "mobile-nav-active" }} to="/"><House aria-hidden="true" className="nav-icon" /><span>Home</span></Link>
-      <Link activeProps={{ className: "mobile-nav-active" }} to="/stores"><Store aria-hidden="true" className="nav-icon" /><span>Stores</span></Link>
-      <Link activeProps={{ className: "mobile-nav-active" }} to="/cart"><span className="mobile-nav-icon"><ShoppingCart aria-hidden="true" className="nav-icon" />{cartCount > 0 && <small>{cartCount}</small>}</span><span>Cart</span></Link>
-      <Link activeProps={{ className: "mobile-nav-active" }} to="/account"><User aria-hidden="true" className="nav-icon" /><span>Account</span></Link>
+    <nav aria-label="Mobile shortcuts" className="mobile-bottom-nav mobile-bottom-nav-v2">
+      <div className="mobile-bottom-nav-inner">
+        <Link activeOptions={{ exact: true }} activeProps={{ className: "mobile-nav-active" }} to="/">
+          <span className="nav-pill"><House aria-hidden="true" className="nav-icon" /></span>
+          <span>Home</span>
+        </Link>
+        <Link activeProps={{ className: "mobile-nav-active" }} to="/stores">
+          <span className="nav-pill"><Store aria-hidden="true" className="nav-icon" /></span>
+          <span>Stores</span>
+        </Link>
+        <Link activeProps={{ className: "mobile-nav-active" }} className="mobile-nav-cart" to="/cart">
+          <span className="nav-pill nav-pill-cart">
+            <ShoppingCart aria-hidden="true" className="nav-icon" />
+            {cartCount > 0 && <small>{cartCount > 99 ? "99+" : cartCount}</small>}
+          </span>
+          <span>Cart</span>
+        </Link>
+        <Link activeProps={{ className: "mobile-nav-active" }} to="/account">
+          <span className="nav-pill"><User aria-hidden="true" className="nav-icon" /></span>
+          <span>Account</span>
+        </Link>
+      </div>
     </nav>
   );
 }

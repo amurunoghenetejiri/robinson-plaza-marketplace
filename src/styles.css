@@ -4233,3 +4233,116 @@
   line-height: 1.5;
   margin-bottom: 14px;
 }
+
+/* ========== Bottom nav v2 — floating pill dock ========== */
+.mobile-bottom-nav-v2 {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  padding: 0 12px calc(10px + env(safe-area-inset-bottom));
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+@media (max-width: 860px) {
+  .mobile-bottom-nav-v2 {
+    display: block;
+  }
+
+  .marketplace-main {
+    padding-bottom: 100px;
+  }
+}
+
+.mobile-bottom-nav-inner {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 8px 8px;
+  border-radius: 22px;
+  background: color-mix(in oklab, #ffffff 92%, transparent);
+  border: 1px solid color-mix(in oklab, var(--marketplace-line) 80%, transparent);
+  box-shadow:
+    0 12px 40px color-mix(in oklab, var(--marketplace-forest) 16%, transparent),
+    0 2px 8px rgba(0, 0, 0, 0.04);
+  backdrop-filter: blur(18px);
+}
+
+.mobile-bottom-nav-v2 a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 2px;
+  color: #6b7280;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  border-radius: 14px;
+  background: transparent;
+  transition: color 0.15s ease;
+}
+
+.mobile-bottom-nav-v2 .nav-pill {
+  width: 42px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  transition: background 0.18s ease, transform 0.18s ease, color 0.18s ease;
+}
+
+.mobile-bottom-nav-v2 a svg {
+  width: 20px;
+  height: 20px;
+}
+
+.mobile-bottom-nav-v2 a.mobile-nav-active {
+  color: #0a7a2f;
+  background: transparent;
+}
+
+.mobile-bottom-nav-v2 a.mobile-nav-active .nav-pill {
+  background: color-mix(in oklab, #0a7a2f 14%, white);
+  color: #0a7a2f;
+  transform: translateY(-1px);
+}
+
+.mobile-bottom-nav-v2 a.mobile-nav-active svg {
+  color: #0a7a2f;
+  stroke-width: 2.4;
+}
+
+.mobile-bottom-nav-v2 .nav-pill-cart {
+  position: relative;
+}
+
+.mobile-bottom-nav-v2 .nav-pill-cart small {
+  position: absolute;
+  top: -4px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #e11d48, #f43f5e);
+  color: white;
+  font-size: 9px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(225, 29, 72, 0.35);
+}
+
+/* Hide old bottom-nav rules conflicting when v2 present */
+.mobile-bottom-nav-v2.mobile-bottom-nav {
+  grid-template-columns: unset;
+}
