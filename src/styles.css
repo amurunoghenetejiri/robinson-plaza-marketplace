@@ -6327,3 +6327,22 @@
     padding: 7px 10px;
   }
 }
+
+.marketplace-logo-img {
+  display: block;
+  object-fit: contain;
+  background: transparent !important;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  height: 40px;
+  width: auto;
+  max-width: 48px;
+}
+.marketplace-logo.is-compact .marketplace-logo-img {
+  height: 34px;
+  max-width: 36px;
+}
+.marketplace-logo {
+  background: transparent !important;
+}

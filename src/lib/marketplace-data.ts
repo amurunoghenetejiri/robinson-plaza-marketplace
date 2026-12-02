@@ -2563,7 +2563,7 @@ export const products: MarketplaceProduct[] = [
     newlyAdded: true,
     bestSeller: false,
     views: 1593,
-  },,
+  },
   {
     id: "bulk-techhub-warri-1",
     name: "iPhone 18 Pro Max 1TB",
@@ -16895,7 +16895,7 @@ function presetCategoriesForStore(store: MarketplaceStore): StoreCategoryTab[] {
 }
 
 export const storeBranding: Record<string, StoreBranding> = Object.fromEntries(
-  stores.map((store, index) => {
+  (stores ?? []).filter(Boolean).map((store, index) => {
     const bannerImage = BANNER_BY_INDEX[index % BANNER_BY_INDEX.length];
     return [
       store.id,

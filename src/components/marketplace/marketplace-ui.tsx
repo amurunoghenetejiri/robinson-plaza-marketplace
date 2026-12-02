@@ -66,6 +66,7 @@ import {
 } from "@/lib/marketplace-data";
 import { useMarketplace } from "@/components/marketplace/marketplace-provider";
 import plazaHero from "@/assets/robinson-plaza-hero.webp";
+import plazaLogo from "@/assets/robinson-plaza-logo.png";
 import { FloatingCartFab } from "@/components/marketplace/floating-cart-fab";
 
 const categoryIcons: Record<string, LucideIcon> = {
@@ -91,15 +92,13 @@ function CategoryIcon({ slug, className }: { slug: string; className?: string })
 export function MarketplaceLogo({ compact = false }: { compact?: boolean }) {
   return (
     <Link aria-label="Robinson Plaza home" className={`marketplace-logo${compact ? " is-compact" : ""}`} to="/">
-      <span className="marketplace-logo-mark" aria-hidden="true">
-        <span className="marketplace-logo-bag">R</span>
-      </span>
-      {!compact && (
-        <span className="marketplace-logo-text">
-          <strong>ROBINSON</strong>
-          <em>PLAZA</em>
-        </span>
-      )}
+      <img
+        alt="Robinson Plaza"
+        className="marketplace-logo-img"
+        src={plazaLogo}
+        width={compact ? 36 : 44}
+        height={compact ? 36 : 44}
+      />
     </Link>
   );
 }
@@ -114,7 +113,7 @@ function HeaderSearch() {
 
   const matchingProducts = value.trim()
     ? products
-        .filter((product) => `${product.name} ${product.brand}`.toLowerCase().includes(value.trim().toLowerCase()))
+        .filter((product) => product && product.id && `${product.name ?? ""} ${product.brand ?? ""}`.toLowerCase().includes(value.trim().toLowerCase()))
         .slice(0, 3)
     : [];
   const matchingStores = value.trim()
@@ -352,6 +351,7 @@ function CategoryShortcuts() {
 }
 
 function StoreCard({ store }: { store: MarketplaceStore }) {
+  if (!store || !store.id) return null;
   const branding = getStoreBranding(store.id);
   return (
     <article className="store-card store-card-v2">
@@ -382,6 +382,7 @@ function StoreCard({ store }: { store: MarketplaceStore }) {
 }
 
 function ProductCard({ product, compact = false }: { product: MarketplaceProduct; compact?: boolean }) {
+  if (!product || !product.id) return null;
   const { addToCart, toggleWishlist, wishlist } = useMarketplace();
   if (!product) return null;
   const store = getStore(product.storeId);
@@ -552,7 +553,7 @@ function OfferBanner() {
 
 export function HomePage() {
   const catalog = products.filter((product): product is MarketplaceProduct => Boolean(product && product.id && product.name));
-  const topStores = [...stores].filter((s) => s.verified).sort((a, b) => b.rating - a.rating).slice(0, 8);
+  const topStores = [...(stores ?? [])].filter((s) => s && s.id && s.verified).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)).slice(0, 8);
   const trending = [...catalog].sort((a, b) => (b.views ?? 0) - (a.views ?? 0)).slice(0, 6);
   const newest = catalog.filter((product) => product.newlyAdded).slice(0, 6);
   const bestSellers = catalog.filter((product) => product.bestSeller).slice(0, 8);
