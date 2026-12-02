@@ -41,6 +41,7 @@ import { Route as RepairsTrackIdRouteImport } from './routes/repairs.track.$id'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as OwnerRouteImport } from './routes/owner'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -152,6 +153,11 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OwnerRoute = OwnerRouteImport.update({
+  id: '/owner',
+  path: '/owner',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CategoryCategoryRoute = CategoryCategoryRouteImport.update({
   id: '/category/$category',
   path: '/category/$category',
@@ -204,6 +210,7 @@ const RepairsTrackIdRoute = RepairsTrackIdRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/owner': typeof OwnerRoute
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
@@ -330,7 +337,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/stores'
     | '/terms'
-    | '/wishlist' | '/login' | '/signup' | '/admin'
+    | '/wishlist' | '/login' | '/signup' | '/admin' | '/owner'
     | '/category/$category'
     | '/collections/$collection'
     | '/product/$productId'
@@ -361,7 +368,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/stores'
     | '/terms'
-    | '/wishlist' | '/login' | '/signup' | '/admin'
+    | '/wishlist' | '/login' | '/signup' | '/admin' | '/owner'
     | '/category/$category'
     | '/collections/$collection'
     | '/product/$productId'
@@ -392,7 +399,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/stores'
     | '/terms'
-    | '/wishlist' | '/login' | '/signup' | '/admin'
+    | '/wishlist' | '/login' | '/signup' | '/admin' | '/owner'
     | '/category/$category'
     | '/collections/$collection'
     | '/product/$productId'
@@ -406,6 +413,7 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  OwnerRoute: typeof OwnerRoute
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   AccountRoute: typeof AccountRoute
@@ -592,6 +600,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/owner': {
+      id: '/owner'
+      path: '/owner'
+      fullPath: '/owner'
+      preLoaderRoute: typeof OwnerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/category/$category': {
       id: '/category/$category'
       path: '/category/$category'
@@ -707,6 +722,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   SignupRoute: SignupRoute,
   AdminRoute: AdminRoute,
+  OwnerRoute: OwnerRoute,
   CategoryCategoryRoute: CategoryCategoryRoute,
   CollectionsCollectionRoute: CollectionsCollectionRoute,
   ProductProductIdRoute: ProductProductIdRoute,
