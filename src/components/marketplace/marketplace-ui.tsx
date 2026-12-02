@@ -312,16 +312,18 @@ function SectionHeading({ title, link }: { title: string; link?: ReactNode }) {
   );
 }
 
+const HOME_CATEGORY_SLUGS = ["phones", "laptops", "desktops", "accessories", "gaming", "beauty"];
+
 function CategoryShortcuts() {
   return (
     <div className="category-shortcuts" aria-label="Shop by category">
-      {categories.filter((category) => category.slug !== "more").map((category) => (
+      {categories.filter((category) => HOME_CATEGORY_SLUGS.includes(category.slug)).map((category) => (
         <Link key={category.slug} className="category-shortcut" params={{ category: category.slug }} to="/category/$category">
           <CategoryIcon className="category-icon" slug={category.slug} />
           <span>{category.label}</span>
         </Link>
       ))}
-      <Link className="category-shortcut" to="/products"><Grid2X2 aria-hidden="true" className="category-icon" /><span>More Categories</span></Link>
+      <Link className="category-shortcut" to="/products"><Grid2X2 aria-hidden="true" className="category-icon" /><span>More</span></Link>
     </div>
   );
 }
@@ -751,6 +753,7 @@ export function ProductDetailPage({ productId }: { productId: string }) {
   const [added, setAdded] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const navigate = useNavigate();
   const { addToCart, toggleWishlist, wishlist } = useMarketplace();
   if (!product) return <EmptyPage title="Product not found" description="This product is not available in the sample catalogue." />;
   const store = getStore(product.storeId);
@@ -759,6 +762,9 @@ export function ProductDetailPage({ productId }: { productId: string }) {
   const gallery = getProductGallery(product);
   const sampleReviews = getSampleReviews(product);
   const activeImage = gallery[galleryIndex] ?? gallery[0];
+  const whatsappNumber = store?.whatsapp ?? "2348000000000";
+  const waMessage = encodeURIComponent(`Hi, I'm interested in ${product.name} (${formatNaira(product.price)}) at Robinson Plaza.`);
+  const waLink = `https://wa.me/${whatsappNumber}?text=${waMessage}`;
 
   const addProduct = (event?: ReactMouseEvent<HTMLButtonElement>) => {
     addToCart(product, quantity);
@@ -767,120 +773,110 @@ export function ProductDetailPage({ productId }: { productId: string }) {
       const rect = event.currentTarget.getBoundingClientRect();
       window.dispatchEvent(
         new CustomEvent("rp-fly-to-cart", {
-          detail: {
-            image: product.image,
-            x: rect.left + rect.width / 2,
-            y: rect.top + rect.height / 2,
-          },
+          detail: { image: product.image, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
         }),
       );
     }
   };
 
+  const buyNow = () => {
+    addToCart(product, quantity);
+    navigate({ to: "/checkout" });
+  };
+
   return (
-    <div className="product-detail-page">
-      <nav className="detail-breadcrumb" aria-label="Breadcrumb">
-        <Link to="/">Home</Link>
-        <ChevronRight aria-hidden="true" />
-        <Link to="/products">Products</Link>
-        <ChevronRight aria-hidden="true" />
-        <span>{product.name}</span>
-      </nav>
-
-      <div className="product-detail-layout">
-        <div className="product-detail-gallery">
-          <div className="product-detail-image-wrap">
-            {product.discount !== undefined && <span className="product-discount detail-discount">-{product.discount}%</span>}
-            <button
-              type="button"
-              className="product-detail-image-button"
-              onClick={() => setLightboxOpen(true)}
-              aria-label="Open full-size product images"
-            >
-              <img
-                alt={`${product.name} - ${activeImage.label}`}
-                className="product-detail-image"
-                src={activeImage.src}
-                style={{ objectPosition: activeImage.position }}
-              />
-            </button>
-            <div className="gallery-nav">
-              <Button aria-label="Previous image" size="icon" variant="outline" onClick={() => setGalleryIndex((i) => (i - 1 + gallery.length) % gallery.length)}>
-                <ChevronLeft />
-              </Button>
-              <Button aria-label="Next image" size="icon" variant="outline" onClick={() => setGalleryIndex((i) => (i + 1) % gallery.length)}>
-                <ChevronRight />
-              </Button>
+    <div className="product-detail-page product-detail-v2">
+      <div className="product-detail-card">
+        <div className="product-detail-layout">
+          <div className="product-detail-gallery">
+            <div className="gallery-thumbs vertical" role="tablist" aria-label="Product images">
+              {gallery.map((item, index) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={index === galleryIndex}
+                  className={`gallery-thumb${index === galleryIndex ? " is-active" : ""}`}
+                  onClick={() => setGalleryIndex(index)}
+                >
+                  <img alt={item.label} src={item.src} style={{ objectPosition: item.position }} />
+                </button>
+              ))}
             </div>
-          </div>
-          <div className="gallery-thumbs" role="tablist" aria-label="Product images">
-            {gallery.map((item, index) => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={index === galleryIndex}
-                className={`gallery-thumb${index === galleryIndex ? " is-active" : ""}`}
-                onClick={() => setGalleryIndex(index)}
-              >
-                <img alt={item.label} src={item.src} style={{ objectPosition: item.position }} />
-                <span>{item.label}</span>
+            <div className="product-detail-image-wrap">
+              {product.discount !== undefined && <span className="product-discount detail-discount">-{product.discount}%</span>}
+              <button type="button" className="product-favorite detail-fav" onClick={() => toggleWishlist(product.id)} aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}>
+                <Heart className={saved ? "is-filled" : ""} />
               </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="product-detail-copy">
-          <div className="detail-brand-row">
-            <span className="detail-brand">{product.brand}</span>
-            <span className="condition-tag">{product.condition}</span>
-            {product.negotiable && <span className="negotiable-tag">Negotiable</span>}
-          </div>
-          <h1>{product.name}</h1>
-          <div className="detail-rating">
-            <span className="detail-stars"><Star aria-hidden="true" /> {product.rating.toFixed(1)}</span>
-            <span>{product.reviews.toLocaleString()} reviews</span>
-            <span className="detail-dot">·</span>
-            <span>{product.views.toLocaleString()} views</span>
-          </div>
-
-          <div className="detail-price-block">
-            <strong className="detail-price-main">{formatNaira(product.price)}</strong>
-            {product.oldPrice !== undefined && <del className="detail-price-old">{formatNaira(product.oldPrice)}</del>}
-            {product.discount !== undefined && <span className="detail-price-off">Save {product.discount}%</span>}
-          </div>
-
-          <p className="product-detail-description">
-            {product.name} listed by {store?.name ?? "a Robinson Plaza store"}. Check condition, price and seller details before arranging a purchase.
-          </p>
-
-          {store && (
-            <Link className="seller-card" params={{ slug: store.slug }} to="/store/$slug">
-              <span className="store-avatar">{store.initials}</span>
-              <span className="seller-card-text">
-                <strong>Sold by {store.name}</strong>
-                <small><Star aria-hidden="true" /> {store.rating.toFixed(1)} · {store.reviews.toLocaleString()} reviews</small>
-              </span>
-              <ChevronRight aria-hidden="true" className="seller-card-chevron" />
-            </Link>
-          )}
-
-          <div className="detail-actions">
-            <div className="quantity-control" aria-label="Quantity">
-              <Button aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))} size="icon" variant="outline"><Minus /></Button>
-              <span aria-live="polite">{quantity}</span>
-              <Button aria-label="Increase quantity" onClick={() => setQuantity((value) => value + 1)} size="icon" variant="outline"><Plus /></Button>
+              <button type="button" className="product-detail-image-button" onClick={() => setLightboxOpen(true)} aria-label="Open full-size product images">
+                <img alt={`${product.name} - ${activeImage.label}`} className="product-detail-image" src={activeImage.src} style={{ objectPosition: activeImage.position }} />
+              </button>
             </div>
-            <Button className="detail-add-button" onClick={addProduct}>
-              {added ? <Check /> : <ShoppingCart />}
-              {added ? "Added to Cart" : "Add to Cart"}
-            </Button>
-            <Button aria-label={saved ? "Remove from wishlist" : "Save to wishlist"} className={`detail-wish-btn${saved ? " is-saved" : ""}`} onClick={() => toggleWishlist(product.id)} size="icon" variant="outline">
-              <Heart />
-            </Button>
           </div>
 
-          <p className="detail-note"><ShieldCheck aria-hidden="true" /> This Phase 1 catalogue is for browsing. Checkout is not active yet.</p>
+          <div className="product-detail-copy">
+            <h1>{product.name}</h1>
+            <div className="detail-rating">
+              <span className="detail-stars"><Star aria-hidden="true" /> {product.rating.toFixed(1)}</span>
+              <span>({product.reviews.toLocaleString()} reviews)</span>
+            </div>
+
+            <div className="detail-price-block">
+              <strong className="detail-price-main">{formatNaira(product.price)}</strong>
+              {product.oldPrice !== undefined && <del className="detail-price-old">{formatNaira(product.oldPrice)}</del>}
+              {product.discount !== undefined && <span className="detail-price-off">-{product.discount}%</span>}
+            </div>
+
+            <div className="detail-status-row">
+              {product.negotiable && <span className="negotiable-tag">Negotiable</span>}
+              <span className="stock-tag">In Stock · {product.condition === "New" ? "Brand New" : product.condition}</span>
+            </div>
+
+            <div className="detail-actions detail-actions-v2">
+              <div className="quantity-control" aria-label="Quantity">
+                <Button aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))} size="icon" variant="outline"><Minus /></Button>
+                <span aria-live="polite">{quantity}</span>
+                <Button aria-label="Increase quantity" onClick={() => setQuantity((value) => value + 1)} size="icon" variant="outline"><Plus /></Button>
+              </div>
+              <Button className="detail-add-button" onClick={addProduct}>
+                {added ? <Check /> : null}
+                {added ? "Added to Cart" : "Add to Cart"}
+              </Button>
+            </div>
+
+            <Button className="detail-buy-now" onClick={buyNow}>Buy Now</Button>
+
+            <a className="detail-whatsapp-btn" href={waLink} rel="noreferrer" target="_blank">
+              <img alt="WhatsApp" className="whatsapp-logo" src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" />
+              Chat on WhatsApp
+            </a>
+
+            <section className="product-details-block">
+              <h2>Product Details</h2>
+              <p>
+                The {product.name} delivers a seamless experience with powerful performance
+                {product.category === "phones" ? ", stunning camera and all-day battery life" : product.category === "laptops" ? ", fast performance and everyday reliability" : " for everyday use at Robinson Plaza"}.
+                Listed as {product.condition.toLowerCase()} by {store?.name ?? "a plaza store"}.
+              </p>
+            </section>
+
+            {store && (
+              <div className="seller-card-v2">
+                <div className="seller-card-left">
+                  <span className="store-avatar verified-avatar">{store.initials}</span>
+                  <div>
+                    <strong>Sold by: {store.name}</strong>
+                    <span className="seller-card-text">
+                      <small><Star aria-hidden="true" /> {store.rating.toFixed(1)} ({store.reviews.toLocaleString()} reviews)</small>
+                    </span>
+                  </div>
+                </div>
+                <Link className="visit-store-btn" params={{ slug: store.slug }} to="/store/$slug">
+                  Visit Store →
+                </Link>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -1005,6 +1001,56 @@ export function WishlistPage() {
   const { wishlist } = useMarketplace();
   const savedProducts = wishlist.map((productId) => getProduct(productId)).filter((product): product is MarketplaceProduct => product !== undefined);
   return <div className="listing-page"><div className="page-intro"><div><p className="eyebrow">Your saved finds</p><h1>Wishlist</h1><p>Keep the products you want to revisit close by.</p></div><Heart aria-hidden="true" className="page-intro-icon" /></div><ProductGrid emptyText="Your wishlist is empty. Save products with the heart icon to find them here." items={savedProducts} /></div>;
+}
+
+export function CheckoutPage() {
+  const { cart, cartCount } = useMarketplace();
+  const items = Object.entries(cart)
+    .map(([id, qty]) => {
+      const product = getProduct(id);
+      return product ? { product, qty } : null;
+    })
+    .filter((item): item is { product: MarketplaceProduct; qty: number } => item !== null);
+  const total = items.reduce((sum, item) => sum + item.product.price * item.qty, 0);
+
+  return (
+    <div className="checkout-page">
+      <p className="eyebrow">Almost there</p>
+      <h1>Checkout</h1>
+      <p className="checkout-note">
+        Phase 1 preview: review your items and contact the store on WhatsApp to complete payment in person at Robinson Plaza.
+      </p>
+      {items.length === 0 ? (
+        <div className="checkout-card">
+          <p>Your cart is empty.</p>
+          <Link to="/products">Browse products</Link>
+        </div>
+      ) : (
+        <>
+          <div className="checkout-card">
+            {items.map(({ product, qty }) => (
+              <div className="checkout-row" key={product.id}>
+                <span>
+                  {product.name} × {qty}
+                </span>
+                <strong>{formatNaira(product.price * qty)}</strong>
+              </div>
+            ))}
+            <div className="checkout-row">
+              <span>Total ({cartCount} items)</span>
+              <strong>{formatNaira(total)}</strong>
+            </div>
+          </div>
+          <Button className="detail-buy-now" onClick={() => window.alert("In Phase 1, please use Chat on WhatsApp on the product page to complete with the seller.")}>
+            Confirm order (pay in store / WhatsApp)
+          </Button>
+          <Link className="btn-secondary-link" style={{ marginTop: 10, display: "inline-flex" }} to="/cart">
+            Back to cart
+          </Link>
+        </>
+      )}
+    </div>
+  );
 }
 
 export function CartPage() {
