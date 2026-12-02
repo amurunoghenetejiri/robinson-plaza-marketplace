@@ -545,7 +545,7 @@ export function HomePage() {
         <Link className="quick-chip" to="/products"><Grid2X2 aria-hidden="true" /> All products</Link>
         <Link className="quick-chip" params={{ collection: "deals" }} to="/collections/$collection"><Gift aria-hidden="true" /> Deals</Link>
         <Link className="quick-chip" params={{ collection: "uk-used" }} to="/collections/$collection"><BadgeCheck aria-hidden="true" /> UK Used</Link>
-        <Link className="quick-chip" to="/repairs"><Wrench aria-hidden="true" /> Repairs</Link>
+        <a className="quick-chip" href="/repairs"><Wrench aria-hidden="true" /> Repairs</a>
         <Link className="quick-chip" to="/stores"><Store aria-hidden="true" /> Stores</Link>
       </section>
 

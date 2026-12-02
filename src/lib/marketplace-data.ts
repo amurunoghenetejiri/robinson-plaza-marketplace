@@ -957,7 +957,7 @@ export const products: MarketplaceProduct[] = [
     views: 2863,
   },
   {
-    id: "macbook-air-m2",
+    id: "macbook-air-m2-2024",
     name: "MacBook Air M2",
     brand: "Apple",
     category: "laptops",
