@@ -364,6 +364,7 @@ function StoreCard({ store }: { store: MarketplaceStore }) {
 
 function ProductCard({ product, compact = false }: { product: MarketplaceProduct; compact?: boolean }) {
   const { addToCart, toggleWishlist, wishlist } = useMarketplace();
+  if (!product) return null;
   const store = getStore(product.storeId);
   const saved = wishlist.includes(product.id);
 
@@ -529,14 +530,15 @@ function OfferBanner() {
 }
 
 export function HomePage() {
+  const catalog = products.filter((product): product is MarketplaceProduct => Boolean(product && product.id && product.name));
   const topStores = stores.filter((store) => ["tech-world", "gadget-hub", "digital-zone", "fashion-plus"].includes(store.id));
-  const trending = [...products].sort((a, b) => b.views - a.views).slice(0, 6);
-  const newest = products.filter((product) => product.newlyAdded).slice(0, 6);
-  const bestSellers = products.filter((product) => product.bestSeller).slice(0, 8);
-  const deals = [...products].filter((product) => (product.discount ?? 0) > 0).sort((a, b) => (b.discount ?? 0) - (a.discount ?? 0)).slice(0, 8);
-  const flashSales = products.filter((product) => (product.discount ?? 0) >= 15).slice(0, 8);
-  const recommended = [...products].filter((product) => product.rating >= 4.7).sort((a, b) => b.rating - a.rating).slice(0, 8);
-  const nearby = products.filter((product) => getStore(product.storeId)?.location === "Robinson Plaza, Warri").slice(0, 8);
+  const trending = [...catalog].sort((a, b) => (b.views ?? 0) - (a.views ?? 0)).slice(0, 6);
+  const newest = catalog.filter((product) => product.newlyAdded).slice(0, 6);
+  const bestSellers = catalog.filter((product) => product.bestSeller).slice(0, 8);
+  const deals = [...catalog].filter((product) => (product.discount ?? 0) > 0).sort((a, b) => (b.discount ?? 0) - (a.discount ?? 0)).slice(0, 8);
+  const flashSales = catalog.filter((product) => (product.discount ?? 0) >= 15).slice(0, 8);
+  const recommended = [...catalog].filter((product) => product.rating >= 4.7).sort((a, b) => b.rating - a.rating).slice(0, 8);
+  const nearby = catalog.filter((product) => getStore(product.storeId)?.location === "Robinson Plaza, Warri").slice(0, 8);
   return (
     <div className="home-page home-page-v2">
       <HeroBanner />

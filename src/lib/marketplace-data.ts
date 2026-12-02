@@ -667,7 +667,7 @@ export const products: MarketplaceProduct[] = [
     newlyAdded: true,
     bestSeller: false,
     views: 1260,
-  },,
+  },
   {
     id: "iphone-16",
     name: "iPhone 16",
