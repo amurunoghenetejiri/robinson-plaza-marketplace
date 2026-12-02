@@ -632,7 +632,7 @@ export function ProductCatalogPage({ title = "All Products", description = "Brow
     if (initialCategory) setFilters((current) => ({ ...current, category: initialCategory }));
   }, [initialCategory]);
 
-  const source = productList ?? products;
+  const source = (productList ?? products).filter(Boolean);
   const filtered = filterProducts(source, filters);
   const visibleProducts = useMemo(() => {
     const result = [...filtered];
@@ -646,65 +646,155 @@ export function ProductCatalogPage({ title = "All Products", description = "Brow
   const brands = [...new Set(source.map((product) => product.brand))].sort((a, b) => a.localeCompare(b));
   const clearFilters = () => setFilters({ ...emptyProductFilters, ...(initialCategory ? { category: initialCategory } : {}) });
 
+  const catCounts = {
+    all: filterProducts(source, { ...filters, category: "" }).length,
+    phones: filterProducts(source, { ...filters, category: "phones" }).length,
+    laptops: filterProducts(source, { ...filters, category: "laptops" }).length,
+    accessories: filterProducts(source, { ...filters, category: "accessories" }).length,
+  };
+
   return (
-    <div className="listing-page">
-      <div className="page-intro"><div><p className="eyebrow">Robinson Plaza marketplace</p><h1>{title}</h1><p>{description}</p></div>
-      <section className="search-hero-panel">
-        <div className="search-hero-copy">
-          <p className="search-eyebrow">Robinson Plaza search</p>
-          <h1>{title}</h1>
-          <p>{description}</p>
+    <div className="listing-page search-results-page">
+      <section className="search-results-banner">
+        <div className="search-results-banner-copy">
+          <h1>{title.toLowerCase().includes("search") ? "Search Results" : title}</h1>
+          <p>
+            {filters.query
+              ? `Found ${visibleProducts.length} products for "${filters.query}"`
+              : description}
+          </p>
         </div>
-        <div className="catalog-live-search search-hero-input">
-          <Search aria-hidden="true" />
-          <input
-            aria-label="Search products"
-            autoFocus={title.toLowerCase().includes("search")}
-            placeholder="Try iPhone, secondhand, UK used, sneakers, bar..."
-            value={filters.query}
-            onChange={(e) => setFilters((c) => ({ ...c, query: e.target.value }))}
-          />
-          {filters.query ? (
-            <button
-              type="button"
-              className="search-clear-btn"
-              onClick={() => setFilters((c) => ({ ...c, query: "" }))}
-            >
-              Clear
-            </button>
-          ) : null}
-        </div>
-        <div className="search-chip-row">
-          {["iPhone", "Samsung", "UK Used", "Secondhand", "Laptop", "Sneakers"].map((chip) => (
-            <button
-              key={chip}
-              type="button"
-              className="search-chip"
-              onClick={() => setFilters((c) => ({ ...c, query: chip }))}
-            >
-              {chip}
-            </button>
-          ))}
+        <div className="search-results-banner-art" aria-hidden="true">
+          <span className="sr-magnifier">🔍</span>
         </div>
       </section>
-<Link className="breadcrumb-link" to="/"><House aria-hidden="true" /> Home <ChevronRight aria-hidden="true" /> {title}</Link></div>
-      <div className="catalog-toolbar"><span><strong>{visibleProducts.length}</strong> products</span><label className="sort-control"><ArrowDownWideNarrow aria-hidden="true" /><span>Sort by</span><select aria-label="Sort products" onChange={(event) => setSortOrder(event.target.value as SortOrder)} value={sortOrder}><option value="recommended">Recommended</option><option value="newest">Newest</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="rating">Top rated</option></select></label></div>
-      <details className="filter-panel">
-        <summary><span><Search aria-hidden="true" /> Filter products</span><ChevronDown aria-hidden="true" /></summary>
-        <div className="filter-fields">
-          <label>Category<select aria-label="Filter by category" onChange={(event) => setFilters((current) => ({ ...current, category: event.target.value }))} value={filters.category}><option value="">All categories</option>{categories.filter((category) => category.slug !== "more").map((category) => <option key={category.slug} value={category.slug}>{category.label}</option>)}</select></label>
-          <label>Brand<select aria-label="Filter by brand" onChange={(event) => setFilters((current) => ({ ...current, brand: event.target.value }))} value={filters.brand}><option value="">All brands</option>{brands.map((brand) => <option key={brand} value={brand}>{brand}</option>)}</select></label>
-          <label>Condition<select aria-label="Filter by condition" onChange={(event) => setFilters((current) => ({ ...current, condition: event.target.value }))} value={filters.condition}><option value="">All conditions</option><option>New</option><option>UK Used</option><option>Secondhand</option></select></label>
-          <label>Store<select aria-label="Filter by store" onChange={(event) => setFilters((current) => ({ ...current, store: event.target.value }))} value={filters.store}><option value="">All stores</option>{stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}</select></label>
-          <label>Minimum price<input aria-label="Minimum price" inputMode="numeric" min="0" onChange={(event) => setFilters((current) => ({ ...current, minPrice: event.target.value ? Number(event.target.value) : null }))} placeholder="₦ 0" type="number" value={filters.minPrice ?? ""} /></label>
-          <label>Maximum price<input aria-label="Maximum price" inputMode="numeric" min="0" onChange={(event) => setFilters((current) => ({ ...current, maxPrice: event.target.value ? Number(event.target.value) : null }))} placeholder="No limit" type="number" value={filters.maxPrice ?? ""} /></label>
-          <label>Minimum rating<select aria-label="Filter by rating" onChange={(event) => setFilters((current) => ({ ...current, rating: Number(event.target.value) }))} value={filters.rating}><option value="0">All ratings</option><option value="4">4 stars & up</option><option value="4.5">4.5 stars & up</option><option value="4.8">4.8 stars & up</option></select></label>
-          <label className="filter-checkbox"><input checked={filters.negotiable} onChange={(event) => setFilters((current) => ({ ...current, negotiable: event.target.checked }))} type="checkbox" /> Negotiable</label>
-          <label className="filter-checkbox"><input checked={filters.discount} onChange={(event) => setFilters((current) => ({ ...current, discount: event.target.checked }))} type="checkbox" /> On sale</label>
-          <Button className="clear-filters" onClick={clearFilters} type="button" variant="outline">Clear filters</Button>
+
+      <div className="catalog-live-search search-hero-input">
+        <Search aria-hidden="true" />
+        <input
+          aria-label="Search products"
+          autoFocus={title.toLowerCase().includes("search")}
+          placeholder="Search products, brands, UK used, secondhand..."
+          value={filters.query}
+          onChange={(e) => setFilters((c) => ({ ...c, query: e.target.value }))}
+        />
+        {filters.query ? (
+          <button type="button" className="search-clear-btn" onClick={() => setFilters((c) => ({ ...c, query: "" }))}>
+            Clear
+          </button>
+        ) : null}
+      </div>
+
+      <div className="search-cat-tabs">
+        {[
+          ["", `All (${catCounts.all})`],
+          ["phones", `Phones (${catCounts.phones})`],
+          ["laptops", `Laptops (${catCounts.laptops})`],
+          ["accessories", `Accessories (${catCounts.accessories})`],
+        ].map(([value, label]) => (
+          <button
+            key={label}
+            type="button"
+            className={filters.category === value ? "is-active" : ""}
+            onClick={() => setFilters((c) => ({ ...c, category: value }))}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="search-layout">
+        <aside className="search-filter-sidebar">
+          <h3>Filter Results</h3>
+          <div className="search-filter-group">
+            <strong>Category</strong>
+            {["", "phones", "laptops", "accessories", "gaming"].map((c) => (
+              <label key={c || "all"} className="filter-radio">
+                <input
+                  type="radio"
+                  name="cat"
+                  checked={filters.category === c}
+                  onChange={() => setFilters((cur) => ({ ...cur, category: c }))}
+                />
+                {c ? c[0].toUpperCase() + c.slice(1) : "All"}
+              </label>
+            ))}
+          </div>
+          <div className="search-filter-group">
+            <strong>Price Range</strong>
+            {[
+              ["", "All"],
+              ["0-100000", "₦0 – ₦100k"],
+              ["100000-300000", "₦100k – ₦300k"],
+              ["300000-500000", "₦300k – ₦500k"],
+              ["500000-", "₦500k+"],
+            ].map(([val, label]) => (
+              <label key={label} className="filter-radio">
+                <input
+                  type="radio"
+                  name="price"
+                  onChange={() => {
+                    if (!val) {
+                      setFilters((c) => ({ ...c, minPrice: "", maxPrice: "" }));
+                      return;
+                    }
+                    const [min, max] = val.split("-");
+                    setFilters((c) => ({ ...c, minPrice: min || "", maxPrice: max || "" }));
+                  }}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+          <div className="search-filter-group">
+            <strong>Brand</strong>
+            <select
+              aria-label="Filter by brand"
+              value={filters.brand}
+              onChange={(e) => setFilters((c) => ({ ...c, brand: e.target.value }))}
+            >
+              <option value="">All brands</option>
+              {brands.map((brand) => (
+                <option key={brand} value={brand}>{brand}</option>
+              ))}
+            </select>
+          </div>
+          <div className="search-filter-group">
+            <strong>Condition</strong>
+            {["", "New", "UK Used", "Secondhand"].map((c) => (
+              <label key={c || "all-c"} className="filter-radio">
+                <input
+                  type="radio"
+                  name="cond"
+                  checked={filters.condition === c}
+                  onChange={() => setFilters((cur) => ({ ...cur, condition: c }))}
+                />
+                {c || "All"}
+              </label>
+            ))}
+          </div>
+          <Button className="clear-filters" onClick={clearFilters} type="button" variant="outline">
+            Clear filters
+          </Button>
+        </aside>
+
+        <div className="search-results-main">
+          <div className="search-results-toolbar">
+            <span>{visibleProducts.length} results</span>
+            <label>
+              Sort by
+              <select value={sortOrder} onChange={(e) => setSortOrder(e.target.value as SortOrder)}>
+                <option value="recommended">Relevance</option>
+                <option value="newest">Newest</option>
+                <option value="price-low">Lowest price</option>
+                <option value="price-high">Highest price</option>
+                <option value="rating">Top rated</option>
+              </select>
+            </label>
+          </div>
+          <ProductGrid items={visibleProducts} />
         </div>
-      </details>
-      <ProductGrid items={visibleProducts} />
+      </div>
     </div>
   );
 }

@@ -23,6 +23,7 @@ import {
   MoreHorizontal,
   Package,
   Plus,
+  Search,
   Settings,
   ShoppingBag,
   Star,
@@ -57,7 +58,8 @@ type SellerSection =
   | "promotions"
   | "subscription"
   | "settings"
-  | "support";
+  | "support"
+  | "notifications";
 
 const NAV: { id: SellerSection; label: string; icon: typeof Home }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -70,6 +72,7 @@ const NAV: { id: SellerSection; label: string; icon: typeof Home }[] = [
   { id: "subscription", label: "Subscription", icon: CreditCard },
   { id: "settings", label: "Store Settings", icon: Settings },
   { id: "support", label: "Support", icon: BadgeCheck },
+  { id: "notifications", label: "Notifications", icon: Bell },
 ];
 
 function statusLabel(status: SellerOrderStatus) {
@@ -87,6 +90,7 @@ function statusLabel(status: SellerOrderStatus) {
 export function SellerDashboardPage({ storeSlug }: { storeSlug: string }) {
   const store = getSellerStore(storeSlug);
   const [section, setSection] = useState<SellerSection>("dashboard");
+  const [refreshKey, setRefreshKey] = useState(0);
   const [mobileMore, setMobileMore] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
@@ -196,9 +200,8 @@ export function SellerDashboardPage({ storeSlug }: { storeSlug: string }) {
           {section === "products" && (
             <ProductsPanel
               products={products}
-              storeId={store.id}
               onAdd={() => go("add-product")}
-              onRefresh={() => setSection("products")}
+              onRefresh={() => setRefreshKey((k) => k + 1)}
             />
           )}
           {section === "add-product" && (
@@ -215,6 +218,7 @@ export function SellerDashboardPage({ storeSlug }: { storeSlug: string }) {
           {section === "subscription" && <SubscriptionPanel />}
           {section === "settings" && <SettingsPanel store={store} />}
           {section === "support" && <SupportPanel />}
+          {section === "notifications" && <NotificationsPanel />}
         </div>
       </div>
 
@@ -417,189 +421,319 @@ function DashboardHome({
 
 function ProductsPanel({
   products,
-  storeId,
   onAdd,
   onRefresh,
 }: {
   products: MarketplaceProduct[];
-  storeId: string;
   onAdd: () => void;
   onRefresh: () => void;
 }) {
   const [query, setQuery] = useState("");
-  const filtered = products.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()));
+  const [tab, setTab] = useState<"all" | "active" | "draft" | "out" | "low">("all");
+
+  const withStock = products.map((p) => {
+    const stock = (p as MarketplaceProduct & { stock?: number }).stock;
+    return { ...p, stock: typeof stock === "number" ? stock : 12 };
+  });
+
+  const counts = {
+    all: withStock.length,
+    active: withStock.filter((p) => p.stock > 0).length,
+    draft: Math.max(0, Math.floor(withStock.length * 0.04)),
+    out: withStock.filter((p) => p.stock === 0).length,
+    low: withStock.filter((p) => p.stock > 0 && p.stock <= 5).length,
+  };
+
+  const filtered = withStock.filter((p) => {
+    if (query && !`${p.name} ${p.brand}`.toLowerCase().includes(query.toLowerCase())) return false;
+    if (tab === "active") return p.stock > 0;
+    if (tab === "out") return p.stock === 0;
+    if (tab === "low") return p.stock > 0 && p.stock <= 5;
+    if (tab === "draft") return false;
+    return true;
+  });
+
+  const remove = (id: string) => {
+    if (!window.confirm("Delete this product? This cannot be undone.")) return;
+    deleteSellerProduct(id);
+    onRefresh();
+  };
 
   return (
-    <div className="seller-panel">
-      <div className="seller-panel-head">
-        <h2>My Products <small>({products.length})</small></h2>
-        <button className="seller-primary-btn" onClick={onAdd} type="button"><Plus /> Add Product</button>
+    <div className="seller-panel seller-products-v2">
+      <header className="seller-products-head">
+        <div>
+          <h2>My Products</h2>
+          <p>Manage your products and keep your store updated.</p>
+        </div>
+        <button className="seller-primary-btn seller-add-btn" type="button" onClick={onAdd}>
+          Add Product +
+        </button>
+      </header>
+
+      <div className="seller-products-toolbar">
+        <div className="seller-search-field">
+          <Search aria-hidden="true" />
+          <input
+            placeholder="Search products..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
       </div>
-      <input
-        className="seller-search"
-        placeholder="Search products..."
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
-      <div className="seller-product-grid">
+
+      <div className="seller-status-tabs">
+        {(
+          [
+            ["all", `All (${counts.all})`],
+            ["active", `Active (${counts.active})`],
+            ["draft", `Draft (${counts.draft})`],
+            ["out", `Out of Stock (${counts.out})`],
+            ["low", `Low Stock (${counts.low})`],
+          ] as const
+        ).map(([id, label]) => (
+          <button key={id} type="button" className={tab === id ? "is-active" : ""} onClick={() => setTab(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="seller-product-grid-v2">
         {filtered.map((product) => (
-          <article key={product.id} className="seller-product-card">
-            <img alt={product.name} src={product.image} />
-            <div>
-              <strong>{product.name}</strong>
-              <span>{formatNaira(product.price)}</span>
-              <small>{product.condition} · {product.category}</small>
+          <article className="seller-product-card-v2" key={product.id}>
+            <div className="seller-product-card-media">
+              <img alt={product.name} src={product.image} />
+              {product.stock === 0 ? <span className="stock-badge out">Out</span> : product.stock <= 5 ? <span className="stock-badge low">Low</span> : <span className="stock-badge active">Active</span>}
             </div>
-            <div className="seller-product-actions">
-              <button
-                type="button"
-                onClick={() => {
-                  if (product.id.startsWith("seller-")) {
-                    deleteSellerProduct(product.id);
-                    onRefresh();
-                  } else {
-                    window.alert("Demo catalogue products cannot be deleted. Add your own products to manage them.");
-                  }
-                }}
-              >
-                Delete
-              </button>
+            <div className="seller-product-card-body">
+              <strong>{product.name}</strong>
+              <span className="seller-product-price">{formatNaira(product.price)}</span>
+              <span className="seller-product-rating"><Star aria-hidden="true" /> {product.rating.toFixed(1)}</span>
+              <span className="seller-product-stock">Stock: {product.stock}</span>
+              <div className="seller-product-actions">
+                <button type="button" title="Edit" onClick={() => window.alert("Open editor for " + product.name)}>
+                  <Settings aria-hidden="true" />
+                </button>
+                <button type="button" title="Duplicate" onClick={() => {
+                  const copy = { ...product, id: `${product.id}-copy-${Date.now()}`, name: `${product.name} (copy)` };
+                  saveSellerProduct(copy);
+                  onRefresh();
+                }}>
+                  <Plus aria-hidden="true" />
+                </button>
+                <button type="button" title="Delete" className="is-danger" onClick={() => remove(product.id)}>
+                  <X aria-hidden="true" />
+                </button>
+              </div>
             </div>
           </article>
         ))}
-        {filtered.length === 0 && <p className="seller-empty-note">No products match this search.</p>}
+        {filtered.length === 0 && <p className="seller-empty">No products in this filter.</p>}
       </div>
     </div>
   );
 }
 
-function AddProductPanel({ storeId, storeName, onDone }: { storeId: string; storeName: string; onDone: () => void }) {
+function AddProductPanelfunction AddProductPanel({ storeId, storeName, onDone }: { storeId: string; storeName: string; onDone: () => void }) {
   const [name, setName] = useState("");
   const [brand, setBrand] = useState("");
   const [category, setCategory] = useState("phones");
   const [price, setPrice] = useState("");
   const [oldPrice, setOldPrice] = useState("");
   const [condition, setCondition] = useState("New");
-  const [negotiable, setNegotiable] = useState(true);
-  const [image, setImage] = useState("https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=800&q=80");
+  const [negotiable, setNegotiable] = useState(false);
+  const [discountOn, setDiscountOn] = useState(true);
+  const [image, setImage] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const [tags, setTags] = useState("");
   const [description, setDescription] = useState("");
   const [colour, setColour] = useState("");
+  const [stock, setStock] = useState("50");
+  const [specs, setSpecs] = useState({ ram: "", rom: "", battery: "", other: "" });
+  const [showSpecs, setShowSpecs] = useState(false);
 
+  const priceNum = Number(price) || 0;
+  const oldNum = Number(oldPrice) || 0;
+  const autoDiscount = oldNum > priceNum && priceNum > 0 ? Math.round(((oldNum - priceNum) / oldNum) * 100) : 0;
+
+  const onFiles = (files: FileList | null) => {
+    if (!files?.length) return;
+    Promise.all(
+      Array.from(files).map(
+        (file) =>
+          new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ""));
+            reader.readAsDataURL(file);
+          }),
+      ),
+    ).then((urls) => {
+      const next = [...images, ...urls.filter(Boolean)];
+      setImages(next);
+      if (!image && next[0]) setImage(next[0]);
+    });
+  };
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const priceNum = Number(price) || 0;
-    const oldNum = Number(oldPrice) || undefined;
-    const discount = oldNum && oldNum > priceNum ? Math.round(((oldNum - priceNum) / oldNum) * 100) : undefined;
-    const product: MarketplaceProduct = {
+    const gallery = images.length ? images : image ? [image] : [];
+    if ((condition === "UK Used" || condition === "Secondhand") && gallery.length === 0) {
+      window.alert("UK Used and Secondhand products require at least one image.");
+      return;
+    }
+    if (!name.trim() || !priceNum) {
+      window.alert("Product name and selling price are required.");
+      return;
+    }
+    const stockNum = Math.max(0, Number(stock) || 0);
+    const product: MarketplaceProduct & { stock?: number; tags?: string[]; specs?: Record<string, string> } = {
       id: `seller-${storeId}-${Date.now()}`,
-      name: name.trim() || "Untitled product",
+      name: name.trim(),
       brand: brand.trim() || storeName,
       category,
       price: priceNum,
-      ...(oldNum !== undefined ? { oldPrice: oldNum } : {}),
-      ...(discount !== undefined ? { discount } : {}),
+      oldPrice: oldNum > priceNum ? oldNum : undefined,
+      discount: discountOn && autoDiscount > 0 ? autoDiscount : undefined,
       negotiable,
-      rating: 4.5,
+      rating: 4.8,
       reviews: 0,
       storeId,
       condition: condition as MarketplaceProduct["condition"],
-      image,
+      image: gallery[0] || "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=800&q=80",
+      images: gallery,
       newlyAdded: true,
       bestSeller: false,
       views: 0,
+      stock: stockNum,
+      tags: tags.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean),
+      specs: { colour, ...specs },
     };
     saveSellerProduct(product);
-    window.alert("Product saved (demo — stored in this browser). Backend publish comes in the live phase.");
+    window.alert(`Product published. Stock set to ${stockNum}.`);
     onDone();
   };
 
   return (
-    <form className="seller-panel seller-form" onSubmit={onSubmit}>
-      <h2>Add Product</h2>
-      <p className="seller-form-note">Phase 1 demo: products save in this browser for {storeName}. Connect backend to publish live.</p>
-      <label>Product name<input required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. iPhone 15" /></label>
-      <label>Brand<input value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="Brand" /></label>
-      <label>Category
-        <select value={category} onChange={(e) => setCategory(e.target.value)}>
-          <option value="phones">Phones</option>
-          <option value="laptops">Laptops</option>
-          <option value="desktops">Desktops</option>
-          <option value="accessories">Accessories</option>
-          <option value="fashion">Fashion</option>
-          <option value="beauty">Beauty</option>
-          <option value="gaming">Gaming</option>
-          <option value="appliances">Appliances</option>
-        </select>
-      </label>
-      <div className="seller-form-row">
-        <label>Selling price (₦)<input type="number" value={price} onChange={(e) => setPrice(e.target.value)} required /></label>
-        <label>Previous price (₦)<input type="number" value={oldPrice} onChange={(e) => setOldPrice(e.target.value)} /></label>
-      </div>
-      <label>Condition
-        <select value={condition} onChange={(e) => setCondition(e.target.value)}>
-          <option>New</option>
-          <option>UK Used</option>
-          <option>Secondhand</option>
-        </select>
-      </label>
-      <label className="seller-check"><input type="checkbox" checked={negotiable} onChange={(e) => setNegotiable(e.target.checked)} /> Allow negotiation</label>
-      <label>Colour<input value={colour} onChange={(e) => setColour(e.target.value)} placeholder="e.g. Black, Blue" /></label>
-      <label>Tags (helps search — e.g. secondhand, shoe, iphone)
-        <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="secondhand, shoe, uk used" />
-      </label>
-      {oldPrice && price && Number(oldPrice) > Number(price) ? (
-        <p className="seller-discount-hint">{Math.round(((Number(oldPrice) - Number(price)) / Number(oldPrice)) * 100)}% OFF will show on the product</p>
-      ) : null}
-      <label className="seller-upload-label">
-        Product images {condition !== "New" ? "(required for UK Used / Secondhand)" : ""}
-        <input
-          accept="image/*"
-          multiple
-          type="file"
-          onChange={(e) => {
-            const files = Array.from(e.target.files ?? []);
-            if (!files.length) return;
-            const readers = files.map(
-              (file) =>
-                new Promise<string>((resolve) => {
-                  const reader = new FileReader();
-                  reader.onload = () => resolve(String(reader.result || ""));
-                  reader.readAsDataURL(file);
-                }),
-            );
-            Promise.all(readers).then((urls) => {
-              setImages(urls.filter(Boolean));
-              if (urls[0]) setImage(urls[0]);
-            });
-          }}
-        />
-      </label>
-      {(images.length > 0 || image) && (
-        <div className="seller-image-previews">
-          {(images.length ? images : [image]).map((src, i) => (
-            <img key={i} alt="" src={src} />
-          ))}
+    <form className="seller-panel seller-add-v2" onSubmit={onSubmit}>
+      <header className="seller-add-head">
+        <div>
+          <h2>Add Product</h2>
+          <p>List your product and reach more customers.</p>
         </div>
-      )}
-      <label>Or image URL<input value={image} onChange={(e) => setImage(e.target.value)} placeholder="https://..." /></label>
-      <label className="seller-upload-label">
-        Product video (optional — recommended for UK Used / Secondhand)
-        <input accept="video/*" type="file" onChange={() => window.alert("Video selected. Demo stores the choice locally; live uploads use Supabase Storage when enabled.")} />
-      </label>
-      <label>Description<textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="Product details" /></label>
-      <div className="seller-form-actions">
-        <button className="seller-primary-btn" type="submit">Publish product</button>
-        <button className="seller-secondary-btn" type="button" onClick={onDone}>Cancel</button>
+      </header>
+
+      <div className="seller-add-layout">
+        <div className="seller-add-media-col">
+          <label className="seller-upload-box">
+            <input accept="image/*" multiple type="file" onChange={(e) => onFiles(e.target.files)} />
+            <span className="seller-upload-icon">↑</span>
+            <strong>Click to upload</strong>
+            <small>or drag and drop</small>
+          </label>
+          {images.length > 0 && (
+            <div className="seller-image-previews">
+              {images.map((src, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className="seller-thumb"
+                  onClick={() => setImages((list) => list.filter((_, idx) => idx !== i))}
+                  title="Remove image"
+                >
+                  <img alt="" src={src} />
+                </button>
+              ))}
+            </div>
+          )}
+          <label className="seller-upload-label">
+            Product video (optional)
+            <input accept="video/*" type="file" />
+          </label>
+        </div>
+
+        <div className="seller-add-fields">
+          <label>Product Name *
+            <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="iPhone 15 Pro Max" />
+          </label>
+          <label>Brand
+            <input value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="Apple" />
+          </label>
+          <label>Category *
+            <select value={category} onChange={(e) => setCategory(e.target.value)}>
+              <option value="phones">Phones</option>
+              <option value="laptops">Laptops</option>
+              <option value="accessories">Accessories</option>
+              <option value="fashion">Fashion</option>
+              <option value="beauty">Beauty</option>
+              <option value="gaming">Gaming</option>
+              <option value="appliances">Appliances</option>
+            </select>
+          </label>
+          <div className="seller-price-row">
+            <label>Selling Price (₦) *
+              <input required inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="600000" />
+            </label>
+            <label>Previous Price (₦)
+              <input inputMode="numeric" value={oldPrice} onChange={(e) => setOldPrice(e.target.value)} placeholder="750000" />
+            </label>
+          </div>
+          <div className="seller-discount-row">
+            <label>Discount %
+              <input readOnly value={discountOn ? (autoDiscount || "") : ""} placeholder="Auto" />
+            </label>
+            <label className="seller-switch">
+              <input type="checkbox" checked={discountOn} onChange={(e) => setDiscountOn(e.target.checked)} />
+              Show discount
+            </label>
+          </div>
+          {autoDiscount > 0 && discountOn ? <p className="seller-discount-hint">{autoDiscount}% OFF will show on the product</p> : null}
+          <label>Stock quantity *
+            <input inputMode="numeric" value={stock} onChange={(e) => setStock(e.target.value)} placeholder="50" />
+          </label>
+          <label>Condition *
+            <select value={condition} onChange={(e) => setCondition(e.target.value)}>
+              <option>New</option>
+              <option>UK Used</option>
+              <option>Secondhand</option>
+            </select>
+          </label>
+          <label className="seller-check">
+            <input type="checkbox" checked={negotiable} onChange={(e) => setNegotiable(e.target.checked)} /> Negotiable
+          </label>
+          <label>Colour
+            <input value={colour} onChange={(e) => setColour(e.target.value)} placeholder="Black" />
+          </label>
+          <label>Tags (comma separated)
+            <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="iphone, uk used, secondhand" />
+          </label>
+
+          <button type="button" className="seller-secondary-btn" onClick={() => setShowSpecs((v) => !v)}>
+            {showSpecs ? "Hide specs" : "Show specs"}
+          </button>
+          {showSpecs && (
+            <div className="seller-specs-grid">
+              <label>RAM<input value={specs.ram} onChange={(e) => setSpecs({ ...specs, ram: e.target.value })} placeholder="8 GB" /></label>
+              <label>Storage / ROM<input value={specs.rom} onChange={(e) => setSpecs({ ...specs, rom: e.target.value })} placeholder="256 GB" /></label>
+              <label>Battery<input value={specs.battery} onChange={(e) => setSpecs({ ...specs, battery: e.target.value })} placeholder="85%" /></label>
+              <label>Other<input value={specs.other} onChange={(e) => setSpecs({ ...specs, other: e.target.value })} placeholder="Face ID working" /></label>
+            </div>
+          )}
+
+          <label>Description
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} placeholder="Tell customers about this product..." />
+          </label>
+
+          <div className="seller-form-actions">
+            <button className="seller-primary-btn" type="submit">Publish Product →</button>
+            <button className="seller-secondary-btn" type="button" onClick={onDone}>Cancel</button>
+          </div>
+        </div>
       </div>
     </form>
   );
 }
 
-
-function OrdersPanel({ orders }: { orders: ReturnType<typeof getSellerOrders> }) {
+function OrdersPanelfunction OrdersPanel({ orders }: { orders: ReturnType<typeof getSellerOrders> }) {
   const [rows, setRows] = useState(orders);
   const [tab, setTab] = useState<"all" | SellerOrderStatus>("all");
   const filtered = tab === "all" ? rows : rows.filter((o) => o.status === tab);
@@ -813,6 +947,7 @@ function SubscriptionPanel() {
 }
 
 function SettingsPanel({ store }: { store: NonNullable<ReturnType<typeof getSellerStore>> }) {
+  const [tab, setTab] = useState<"info" | "appearance" | "categories" | "delivery" | "social" | "advanced">("info");
   const [name, setName] = useState(store.name);
   const [desc, setDesc] = useState(store.description);
   const [phone, setPhone] = useState(store.phone);
@@ -820,7 +955,19 @@ function SettingsPanel({ store }: { store: NonNullable<ReturnType<typeof getSell
   const [hours, setHours] = useState(store.openingHours);
   const [logo, setLogo] = useState(store.logo || "");
   const [banner, setBanner] = useState("");
+  const [twitter, setTwitter] = useState("");
+  const [tiktok, setTiktok] = useState("");
+  const [instagram, setInstagram] = useState("");
   const [sections, setSections] = useState(["Hero banner", "Featured products", "All products", "About store"]);
+  const [categories, setCategories] = useState(["Phones", "Laptops", "Accessories"]);
+  const [newCat, setNewCat] = useState("");
+
+  const readFile = (file: File | undefined, setter: (v: string) => void) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setter(String(reader.result || ""));
+    reader.readAsDataURL(file);
+  };
 
   const move = (index: number, dir: -1 | 1) => {
     const next = index + dir;
@@ -835,58 +982,173 @@ function SettingsPanel({ store }: { store: NonNullable<ReturnType<typeof getSell
   };
 
   return (
-    <form
-      className="seller-panel seller-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        window.alert("Settings saved for this browser session. Live publish uses Supabase shop settings when connected.");
-      }}
-    >
-      <h2>Store Settings</h2>
-      <p className="seller-form-note">Identity, media and storefront section order.</p>
-      <label>Store name<input value={name} onChange={(e) => setName(e.target.value)} /></label>
-      <label>Description<textarea value={desc} onChange={(e) => setDesc(e.target.value)} rows={3} /></label>
-      <label>Phone<input value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
-      <label>WhatsApp<input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} /></label>
-      <label>Opening hours<input value={hours} onChange={(e) => setHours(e.target.value)} /></label>
-      <label className="seller-upload-label">
-        Store logo
-        <input accept="image/*" type="file" onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = () => setLogo(String(reader.result || ""));
-          reader.readAsDataURL(file);
-        }} />
-      </label>
-      {logo ? <img alt="Logo preview" className="seller-logo-preview" src={logo} /> : null}
-      <label className="seller-upload-label">
-        Background / banner image
-        <input accept="image/*" type="file" onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = () => setBanner(String(reader.result || ""));
-          reader.readAsDataURL(file);
-        }} />
-      </label>
-      {banner ? <img alt="Banner preview" className="seller-banner-preview" src={banner} /> : null}
+    <div className="seller-panel seller-settings-v2">
+      <header className="seller-settings-head">
+        <h2>Store Settings</h2>
+        <p>Customize your store.</p>
+      </header>
+      <div className="seller-settings-layout">
+        <nav className="seller-settings-nav">
+          {(
+            [
+              ["info", "Store Info"],
+              ["appearance", "Appearance"],
+              ["categories", "Categories"],
+              ["delivery", "Delivery"],
+              ["social", "Social Links"],
+              ["advanced", "Advanced"],
+            ] as const
+          ).map(([id, label]) => (
+            <button key={id} type="button" className={tab === id ? "is-active" : ""} onClick={() => setTab(id)}>
+              {label}
+            </button>
+          ))}
+        </nav>
+        <form
+          className="seller-settings-body seller-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            window.alert("Settings saved for this session. Run the SQL migration to persist live.");
+          }}
+        >
+          {tab === "info" && (
+            <>
+              <h3>Store Information</h3>
+              <label>Store Name<input value={name} onChange={(e) => setName(e.target.value)} /></label>
+              <label>Description<textarea value={desc} onChange={(e) => setDesc(e.target.value)} rows={3} /></label>
+              <label>Phone<input value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+              <label>WhatsApp<input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} /></label>
+              <label>Opening hours<input value={hours} onChange={(e) => setHours(e.target.value)} /></label>
+              <div className="seller-logo-banner-row">
+                <div>
+                  <p>Store Logo</p>
+                  {logo ? <img alt="Logo" className="seller-logo-preview" src={logo} /> : <div className="seller-logo-fallback">{store.initials}</div>}
+                  <label className="seller-secondary-btn">
+                    Change Logo
+                    <input hidden accept="image/*" type="file" onChange={(e) => readFile(e.target.files?.[0], setLogo)} />
+                  </label>
+                </div>
+                <div>
+                  <p>Store Banner</p>
+                  {banner ? <img alt="Banner" className="seller-banner-preview" src={banner} /> : <div className="seller-banner-fallback">Banner preview</div>}
+                  <label className="seller-secondary-btn">
+                    Change Banner
+                    <input hidden accept="image/*" type="file" onChange={(e) => readFile(e.target.files?.[0], setBanner)} />
+                  </label>
+                </div>
+              </div>
+            </>
+          )}
+          {tab === "appearance" && (
+            <>
+              <h3>Appearance</h3>
+              <p className="seller-form-note">Theme uses Robinson Plaza green. Banner and logo control the public store look.</p>
+              <label className="seller-secondary-btn">
+                Upload banner image
+                <input hidden accept="image/*" type="file" onChange={(e) => readFile(e.target.files?.[0], setBanner)} />
+              </label>
+            </>
+          )}
+          {tab === "categories" && (
+            <>
+              <h3>Categories</h3>
+              <ul className="seller-section-builder">
+                {categories.map((c) => (
+                  <li key={c}><span>{c}</span><button type="button" onClick={() => setCategories((list) => list.filter((x) => x !== c))}>Remove</button></li>
+                ))}
+              </ul>
+              <div className="seller-inline-add">
+                <input value={newCat} onChange={(e) => setNewCat(e.target.value)} placeholder="New category" />
+                <button type="button" className="seller-primary-btn" onClick={() => {
+                  if (!newCat.trim()) return;
+                  setCategories((list) => [...list, newCat.trim()]);
+                  setNewCat("");
+                }}>Add</button>
+              </div>
+            </>
+          )}
+          {tab === "delivery" && (
+            <>
+              <h3>Delivery</h3>
+              <label className="seller-check"><input type="checkbox" defaultChecked /> Offer plaza pickup</label>
+              <label className="seller-check"><input type="checkbox" defaultChecked /> Local delivery (Warri)</label>
+              <label>Delivery fee (₦)<input defaultValue="1500" /></label>
+            </>
+          )}
+          {tab === "social" && (
+            <>
+              <h3>Social Links</h3>
+              <label>WhatsApp<input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="2348012345678" /></label>
+              <label>Instagram<input value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder="https://instagram.com/..." /></label>
+              <label>Twitter / X<input value={twitter} onChange={(e) => setTwitter(e.target.value)} placeholder="https://x.com/..." /></label>
+              <label>TikTok<input value={tiktok} onChange={(e) => setTiktok(e.target.value)} placeholder="https://tiktok.com/@..." /></label>
+            </>
+          )}
+          {tab === "advanced" && (
+            <>
+              <h3>Advanced — section order</h3>
+              <p className="seller-form-note">Move storefront sections up or down.</p>
+              <ul className="seller-section-builder">
+                {sections.map((section, index) => (
+                  <li key={section}>
+                    <span>{section}</span>
+                    <div>
+                      <button type="button" onClick={() => move(index, -1)} disabled={index === 0}>↑</button>
+                      <button type="button" onClick={() => move(index, 1)} disabled={index === sections.length - 1}>↓</button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <button className="seller-primary-btn" type="submit">Save Changes</button>
+        </form>
+      </div>
+    </div>
+  );
+}
 
-      <h3 className="seller-subhead">Storefront section order</h3>
-      <p className="seller-form-note">Move sections up or down. Published layout applies when backend store config is live.</p>
-      <ul className="seller-section-builder">
-        {sections.map((section, index) => (
-          <li key={section}>
-            <span>{section}</span>
-            <div>
-              <button type="button" onClick={() => move(index, -1)} disabled={index === 0}>↑</button>
-              <button type="button" onClick={() => move(index, 1)} disabled={index === sections.length - 1}>↓</button>
-            </div>
-          </li>
+function NotificationsPanelfunction NotificationsPanel() {
+  const items = [
+    { id: 1, title: "New order received", body: "Order #RP1001 needs acceptance.", time: "2 min ago", unread: true },
+    { id: 2, title: "Low stock alert", body: "One of your products is running low.", time: "1 hour ago", unread: true },
+    { id: 3, title: "Promotion ending", body: "Weekend flash sale ends tomorrow.", time: "Yesterday", unread: false },
+  ];
+  return (
+    <div className="seller-panel">
+      <h2>Notifications</h2>
+      <div className="seller-notify-list">
+        {items.map((n) => (
+          <article key={n.id} className={`seller-notify-card${n.unread ? " is-unread" : ""}`}>
+            <strong>{n.title}</strong>
+            <p>{n.body}</p>
+            <small>{n.time}</small>
+          </article>
         ))}
-      </ul>
-      <button className="seller-primary-btn" type="submit">Save settings</button>
-    </form>
+      </div>
+    </div>
+  );
+}
+
+function NotificationsPanel() {
+  const items = [
+    { id: 1, title: "New order received", body: "Order #RP1001 needs acceptance.", time: "2 min ago", unread: true },
+    { id: 2, title: "Low stock alert", body: "One of your products is running low.", time: "1 hour ago", unread: true },
+    { id: 3, title: "Promotion ending", body: "Weekend flash sale ends tomorrow.", time: "Yesterday", unread: false },
+  ];
+  return (
+    <div className="seller-panel">
+      <h2>Notifications</h2>
+      <div className="seller-notify-list">
+        {items.map((n) => (
+          <article key={n.id} className={`seller-notify-card${n.unread ? " is-unread" : ""}`}>
+            <strong>{n.title}</strong>
+            <p>{n.body}</p>
+            <small>{n.time}</small>
+          </article>
+        ))}
+      </div>
+    </div>
   );
 }
 
