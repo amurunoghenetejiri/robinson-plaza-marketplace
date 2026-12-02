@@ -776,6 +776,9 @@ export function StorefrontPage({ storeSlug }: { storeSlug: string }) {
           <button className="leave-store-btn" onClick={() => navigate({ to: "/stores" })} type="button">
             ← Leave store
           </button>
+          <Link className="leave-store-btn" style={{ marginLeft: 6 }} to="/seller/$slug" params={{ slug: store.slug }}>
+            Owner dashboard
+          </Link>
           <div className="store-universe-brand">
             <span className="store-avatar store-universe-logo">{store.initials}</span>
             <div>

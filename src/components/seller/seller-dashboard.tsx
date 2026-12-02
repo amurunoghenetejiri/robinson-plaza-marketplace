@@ -1,0 +1,692 @@
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
+  BadgeCheck,
+  BarChart3,
+  Bell,
+  Box,
+  ChevronRight,
+  CreditCard,
+  Home,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MoreHorizontal,
+  Package,
+  Plus,
+  Settings,
+  ShoppingBag,
+  Star,
+  Store,
+  Tag,
+  Truck,
+  Users,
+  X,
+} from "lucide-react";
+
+import { formatNaira } from "@/lib/marketplace-data";
+import {
+  deleteSellerProduct,
+  formatNairaShort,
+  getAllSellerProducts,
+  getSellerOrders,
+  getSellerSalesSeries,
+  getSellerStats,
+  getSellerStore,
+  saveSellerProduct,
+  type SellerOrderStatus,
+} from "@/lib/seller-demo-data";
+import type { MarketplaceProduct } from "@/lib/marketplace-data";
+
+type SellerSection =
+  | "dashboard"
+  | "products"
+  | "add-product"
+  | "orders"
+  | "customers"
+  | "analytics"
+  | "promotions"
+  | "subscription"
+  | "settings"
+  | "support";
+
+const NAV: { id: SellerSection; label: string; icon: typeof Home }[] = [
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "products", label: "My Products", icon: Package },
+  { id: "add-product", label: "Add Product", icon: Plus },
+  { id: "orders", label: "Orders", icon: ShoppingBag },
+  { id: "customers", label: "Customers", icon: Users },
+  { id: "analytics", label: "Analytics", icon: BarChart3 },
+  { id: "promotions", label: "Promotions", icon: Tag },
+  { id: "subscription", label: "Subscription", icon: CreditCard },
+  { id: "settings", label: "Store Settings", icon: Settings },
+  { id: "support", label: "Support", icon: BadgeCheck },
+];
+
+function statusLabel(status: SellerOrderStatus) {
+  const map: Record<SellerOrderStatus, string> = {
+    new: "New",
+    processing: "Processing",
+    ready: "Ready",
+    shipped: "Shipped",
+    delivered: "Delivered",
+    cancelled: "Cancelled",
+  };
+  return map[status];
+}
+
+export function SellerDashboardPage({ storeSlug }: { storeSlug: string }) {
+  const store = getSellerStore(storeSlug);
+  const [section, setSection] = useState<SellerSection>("dashboard");
+  const [mobileMore, setMobileMore] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const navigate = useNavigate();
+
+  if (!store) {
+    return (
+      <div className="seller-shell seller-empty">
+        <h1>Store not found</h1>
+        <p>This seller dashboard link is not valid.</p>
+        <Link to="/stores">Back to stores</Link>
+      </div>
+    );
+  }
+
+  const stats = getSellerStats(store);
+  const orders = getSellerOrders(store);
+  const products = getAllSellerProducts(store.id);
+
+  const go = (id: SellerSection) => {
+    setSection(id);
+    setMobileMore(false);
+    setSidebarOpen(false);
+  };
+
+  return (
+    <div className="seller-shell">
+      <aside className={`seller-sidebar${sidebarOpen ? " is-open" : ""}`}>
+        <div className="seller-sidebar-brand">
+          <span className="seller-logo-mark">R</span>
+          <div>
+            <strong>ROBINSON PLAZA</strong>
+            <small>Store Owner</small>
+          </div>
+          <button className="seller-sidebar-close" onClick={() => setSidebarOpen(false)} type="button" aria-label="Close menu">
+            <X />
+          </button>
+        </div>
+        <div className="seller-store-chip">
+          <span className="seller-store-avatar">{store.initials}</span>
+          <div>
+            <strong>{store.name}</strong>
+            <small>Store Owner</small>
+          </div>
+        </div>
+        <nav className="seller-nav">
+          {NAV.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                className={section === item.id ? "is-active" : ""}
+                onClick={() => go(item.id)}
+                type="button"
+              >
+                <Icon aria-hidden="true" />
+                {item.label}
+              </button>
+            );
+          })}
+          <button className="seller-logout" onClick={() => navigate({ to: "/store/$slug", params: { slug: store.slug } })} type="button">
+            <LogOut aria-hidden="true" /> Logout
+          </button>
+        </nav>
+      </aside>
+
+      <div className="seller-main">
+        <header className="seller-topbar">
+          <button className="seller-menu-btn" onClick={() => setSidebarOpen(true)} type="button" aria-label="Open menu">
+            <Menu />
+          </button>
+          <div className="seller-topbar-title">
+            <h1>
+              {section === "dashboard"
+                ? "Store Dashboard"
+                : NAV.find((n) => n.id === section)?.label ?? "Dashboard"}
+            </h1>
+            <p>Here’s what’s happening with your store today.</p>
+          </div>
+          <div className="seller-topbar-actions">
+            <Link className="seller-view-store" params={{ slug: store.slug }} to="/store/$slug">
+              View Store
+            </Link>
+            <button className="seller-bell" type="button" aria-label="Notifications">
+              <Bell />
+              <span>3</span>
+            </button>
+            <div className="seller-top-profile">
+              <span className="seller-store-avatar">{store.initials}</span>
+              <span className="seller-top-profile-text">
+                <strong>{store.name}</strong>
+                <small>Store Owner</small>
+              </span>
+            </div>
+          </div>
+        </header>
+
+        <div className="seller-content">
+          {section === "dashboard" && (
+            <DashboardHome
+              storeName={store.name}
+              storeSlug={store.slug}
+              stats={stats}
+              orders={orders}
+              onNavigate={go}
+            />
+          )}
+          {section === "products" && (
+            <ProductsPanel
+              products={products}
+              storeId={store.id}
+              onAdd={() => go("add-product")}
+              onRefresh={() => setSection("products")}
+            />
+          )}
+          {section === "add-product" && (
+            <AddProductPanel
+              storeId={store.id}
+              storeName={store.name}
+              onDone={() => go("products")}
+            />
+          )}
+          {section === "orders" && <OrdersPanel orders={orders} />}
+          {section === "customers" && <CustomersPanel orders={orders} />}
+          {section === "analytics" && <AnalyticsPanel stats={stats} />}
+          {section === "promotions" && <PromotionsPanel />}
+          {section === "subscription" && <SubscriptionPanel />}
+          {section === "settings" && <SettingsPanel store={store} />}
+          {section === "support" && <SupportPanel />}
+        </div>
+      </div>
+
+      <nav className="seller-mobile-nav" aria-label="Seller mobile navigation">
+        <button className={section === "dashboard" ? "is-active" : ""} onClick={() => go("dashboard")} type="button">
+          <LayoutDashboard />
+          <span>Dashboard</span>
+        </button>
+        <button className={section === "products" || section === "add-product" ? "is-active" : ""} onClick={() => go("products")} type="button">
+          <Package />
+          <span>Products</span>
+        </button>
+        <button className={section === "orders" ? "is-active" : ""} onClick={() => go("orders")} type="button">
+          <ShoppingBag />
+          <span>Orders</span>
+        </button>
+        <button className={mobileMore ? "is-active" : ""} onClick={() => setMobileMore((v) => !v)} type="button">
+          <MoreHorizontal />
+          <span>More</span>
+        </button>
+      </nav>
+
+      {mobileMore && (
+        <div className="seller-more-sheet">
+          <button type="button" className="seller-more-backdrop" onClick={() => setMobileMore(false)} aria-label="Close" />
+          <div className="seller-more-panel">
+            {NAV.filter((n) => !["dashboard", "products", "add-product", "orders"].includes(n.id)).map((item) => {
+              const Icon = item.icon;
+              return (
+                <button key={item.id} onClick={() => go(item.id)} type="button">
+                  <Icon /> {item.label}
+                </button>
+              );
+            })}
+            <button onClick={() => navigate({ to: "/store/$slug", params: { slug: store.slug } })} type="button">
+              <LogOut /> Logout
+            </button>
+          </div>
+        </div>
+      )}
+
+      {sidebarOpen && <button className="seller-sidebar-backdrop" onClick={() => setSidebarOpen(false)} type="button" aria-label="Close sidebar" />}
+    </div>
+  );
+}
+
+function DashboardHome({
+  storeName,
+  storeSlug,
+  stats,
+  orders,
+  onNavigate,
+}: {
+  storeName: string;
+  storeSlug: string;
+  stats: ReturnType<typeof getSellerStats>;
+  orders: ReturnType<typeof getSellerOrders>;
+  onNavigate: (s: SellerSection) => void;
+}) {
+  const [range, setRange] = useState<"7d" | "30d">("30d");
+  const series = useMemo(() => getSellerSalesSeries(range), [range]);
+
+  return (
+    <div className="seller-dashboard-home">
+      <div className="seller-stat-grid">
+        <article className="seller-stat-card">
+          <span className="seller-stat-icon products"><Box /></span>
+          <div>
+            <small>Total Products</small>
+            <strong>{stats.totalProducts.toLocaleString()}</strong>
+          </div>
+        </article>
+        <article className="seller-stat-card">
+          <span className="seller-stat-icon orders"><ShoppingBag /></span>
+          <div>
+            <small>Total Orders</small>
+            <strong>{stats.totalOrders.toLocaleString()}</strong>
+          </div>
+        </article>
+        <article className="seller-stat-card">
+          <span className="seller-stat-icon sales"><Truck /></span>
+          <div>
+            <small>Total Sales</small>
+            <strong>{formatNaira(stats.totalSales)}</strong>
+          </div>
+        </article>
+        <article className="seller-stat-card">
+          <span className="seller-stat-icon rating"><Star /></span>
+          <div>
+            <small>Rating</small>
+            <strong>{stats.rating.toFixed(1)}</strong>
+          </div>
+        </article>
+      </div>
+
+      <div className="seller-dash-grid">
+        <section className="seller-panel seller-chart-panel">
+          <div className="seller-panel-head">
+            <h2>Sales Overview</h2>
+            <select aria-label="Sales range" value={range} onChange={(e) => setRange(e.target.value as "7d" | "30d")}>
+              <option value="7d">Last 7 Days</option>
+              <option value="30d">Last 30 Days</option>
+            </select>
+          </div>
+          <div className="seller-chart-wrap">
+            <ResponsiveContainer width="100%" height={220}>
+              <AreaChart data={series}>
+                <defs>
+                  <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#0a7a2f" stopOpacity={0.35} />
+                    <stop offset="100%" stopColor="#0a7a2f" stopOpacity={0.02} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => formatNairaShort(Number(v))} width={56} />
+                <Tooltip formatter={(v: number) => formatNaira(v)} />
+                <Area type="monotone" dataKey="value" stroke="#0a7a2f" fill="url(#salesFill)" strokeWidth={2.5} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+
+        <div className="seller-side-stack">
+          <section className="seller-panel">
+            <h2>Quick Actions</h2>
+            <div className="seller-quick-actions">
+              <button onClick={() => onNavigate("add-product")} type="button"><Plus /> Add Product</button>
+              <button onClick={() => onNavigate("products")} type="button"><Package /> Upload Videos</button>
+              <button onClick={() => onNavigate("promotions")} type="button"><Tag /> Run Promotion</button>
+              <button onClick={() => onNavigate("orders")} type="button"><ShoppingBag /> Manage Orders</button>
+            </div>
+          </section>
+          <section className="seller-upgrade-card">
+            <div>
+              <span className="seller-upgrade-crown" aria-hidden="true">👑</span>
+              <h3>Upgrade Your Plan</h3>
+              <p>Get more features and grow your business.</p>
+            </div>
+            <button onClick={() => onNavigate("subscription")} type="button">Subscribe Now</button>
+          </section>
+        </div>
+      </div>
+
+      <section className="seller-panel">
+        <div className="seller-panel-head">
+          <h2>Recent Orders</h2>
+          <button className="seller-text-link" onClick={() => onNavigate("orders")} type="button">
+            View All <ChevronRight />
+          </button>
+        </div>
+        <div className="seller-table-wrap">
+          <table className="seller-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Product</th>
+                <th>Customer</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              {orders.slice(0, 5).map((order, i) => (
+                <tr key={order.id}>
+                  <td>{i + 1}</td>
+                  <td>
+                    <div className="seller-product-cell">
+                      <img alt="" src={order.productImage} />
+                      <span>{order.productName}</span>
+                    </div>
+                  </td>
+                  <td>{order.customer}</td>
+                  <td>{formatNaira(order.amount)}</td>
+                  <td><span className={`seller-status seller-status-${order.status}`}>{statusLabel(order.status)}</span></td>
+                  <td>{order.date}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function ProductsPanel({
+  products,
+  storeId,
+  onAdd,
+  onRefresh,
+}: {
+  products: MarketplaceProduct[];
+  storeId: string;
+  onAdd: () => void;
+  onRefresh: () => void;
+}) {
+  const [query, setQuery] = useState("");
+  const filtered = products.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()));
+
+  return (
+    <div className="seller-panel">
+      <div className="seller-panel-head">
+        <h2>My Products <small>({products.length})</small></h2>
+        <button className="seller-primary-btn" onClick={onAdd} type="button"><Plus /> Add Product</button>
+      </div>
+      <input
+        className="seller-search"
+        placeholder="Search products..."
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      <div className="seller-product-grid">
+        {filtered.map((product) => (
+          <article key={product.id} className="seller-product-card">
+            <img alt={product.name} src={product.image} />
+            <div>
+              <strong>{product.name}</strong>
+              <span>{formatNaira(product.price)}</span>
+              <small>{product.condition} · {product.category}</small>
+            </div>
+            <div className="seller-product-actions">
+              <button
+                type="button"
+                onClick={() => {
+                  if (product.id.startsWith("seller-")) {
+                    deleteSellerProduct(product.id);
+                    onRefresh();
+                  } else {
+                    window.alert("Demo catalogue products cannot be deleted. Add your own products to manage them.");
+                  }
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          </article>
+        ))}
+        {filtered.length === 0 && <p className="seller-empty-note">No products match this search.</p>}
+      </div>
+    </div>
+  );
+}
+
+function AddProductPanel({ storeId, storeName, onDone }: { storeId: string; storeName: string; onDone: () => void }) {
+  const [name, setName] = useState("");
+  const [brand, setBrand] = useState("");
+  const [category, setCategory] = useState("phones");
+  const [price, setPrice] = useState("");
+  const [oldPrice, setOldPrice] = useState("");
+  const [condition, setCondition] = useState("New");
+  const [negotiable, setNegotiable] = useState(true);
+  const [image, setImage] = useState("https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=800&q=80");
+  const [description, setDescription] = useState("");
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const priceNum = Number(price) || 0;
+    const oldNum = Number(oldPrice) || undefined;
+    const discount = oldNum && oldNum > priceNum ? Math.round(((oldNum - priceNum) / oldNum) * 100) : undefined;
+    const product: MarketplaceProduct = {
+      id: `seller-${storeId}-${Date.now()}`,
+      name: name.trim() || "Untitled product",
+      brand: brand.trim() || storeName,
+      category,
+      price: priceNum,
+      oldPrice: oldNum,
+      discount,
+      negotiable,
+      rating: 4.5,
+      reviews: 0,
+      storeId,
+      condition: condition as MarketplaceProduct["condition"],
+      image,
+      newlyAdded: true,
+      bestSeller: false,
+      views: 0,
+    };
+    saveSellerProduct(product);
+    window.alert("Product saved (demo — stored in this browser). Backend publish comes in the live phase.");
+    onDone();
+  };
+
+  return (
+    <form className="seller-panel seller-form" onSubmit={onSubmit}>
+      <h2>Add Product</h2>
+      <p className="seller-form-note">Phase 1 demo: products save in this browser for {storeName}. Connect backend to publish live.</p>
+      <label>Product name<input required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. iPhone 15" /></label>
+      <label>Brand<input value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="Brand" /></label>
+      <label>Category
+        <select value={category} onChange={(e) => setCategory(e.target.value)}>
+          <option value="phones">Phones</option>
+          <option value="laptops">Laptops</option>
+          <option value="desktops">Desktops</option>
+          <option value="accessories">Accessories</option>
+          <option value="fashion">Fashion</option>
+          <option value="beauty">Beauty</option>
+          <option value="gaming">Gaming</option>
+          <option value="appliances">Appliances</option>
+        </select>
+      </label>
+      <div className="seller-form-row">
+        <label>Selling price (₦)<input type="number" value={price} onChange={(e) => setPrice(e.target.value)} required /></label>
+        <label>Previous price (₦)<input type="number" value={oldPrice} onChange={(e) => setOldPrice(e.target.value)} /></label>
+      </div>
+      <label>Condition
+        <select value={condition} onChange={(e) => setCondition(e.target.value)}>
+          <option>New</option>
+          <option>UK Used</option>
+          <option>Secondhand</option>
+        </select>
+      </label>
+      <label className="seller-check"><input type="checkbox" checked={negotiable} onChange={(e) => setNegotiable(e.target.checked)} /> Allow negotiation</label>
+      <label>Image URL<input value={image} onChange={(e) => setImage(e.target.value)} placeholder="https://..." /></label>
+      <label>Description<textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="Product details" /></label>
+      <div className="seller-form-actions">
+        <button className="seller-primary-btn" type="submit">Publish product</button>
+        <button className="seller-secondary-btn" type="button" onClick={onDone}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+function OrdersPanel({ orders }: { orders: ReturnType<typeof getSellerOrders> }) {
+  return (
+    <div className="seller-panel">
+      <h2>Orders</h2>
+      <div className="seller-table-wrap">
+        <table className="seller-table">
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Product</th>
+              <th>Customer</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {orders.map((order) => (
+              <tr key={order.id}>
+                <td>{order.id}</td>
+                <td>
+                  <div className="seller-product-cell">
+                    <img alt="" src={order.productImage} />
+                    <span>{order.productName}</span>
+                  </div>
+                </td>
+                <td>{order.customer}</td>
+                <td>{formatNaira(order.amount)}</td>
+                <td><span className={`seller-status seller-status-${order.status}`}>{statusLabel(order.status)}</span></td>
+                <td>{order.date}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function CustomersPanel({ orders }: { orders: ReturnType<typeof getSellerOrders> }) {
+  const customers = Array.from(new Map(orders.map((o) => [o.customer, o])).values());
+  return (
+    <div className="seller-panel">
+      <h2>Customers</h2>
+      <div className="seller-customer-list">
+        {customers.map((c) => (
+          <article key={c.customer} className="seller-customer-card">
+            <strong>{c.customer}</strong>
+            <span>Recent: {c.productName}</span>
+            <small>{formatNaira(c.amount)}</small>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function AnalyticsPanel({ stats }: { stats: ReturnType<typeof getSellerStats> }) {
+  const series = getSellerSalesSeries("30d");
+  return (
+    <div className="seller-panel">
+      <h2>Analytics</h2>
+      <div className="seller-stat-grid">
+        <article className="seller-stat-card"><div><small>Revenue (demo)</small><strong>{formatNaira(stats.totalSales)}</strong></div></article>
+        <article className="seller-stat-card"><div><small>Orders</small><strong>{stats.totalOrders}</strong></div></article>
+        <article className="seller-stat-card"><div><small>Products</small><strong>{stats.totalProducts}</strong></div></article>
+        <article className="seller-stat-card"><div><small>Rating</small><strong>{stats.rating.toFixed(1)}</strong></div></article>
+      </div>
+      <div className="seller-chart-wrap" style={{ height: 240, marginTop: 16 }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={series}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+            <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+            <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => formatNairaShort(Number(v))} width={56} />
+            <Tooltip formatter={(v: number) => formatNaira(v)} />
+            <Area type="monotone" dataKey="value" stroke="#0a7a2f" fill="#dcfce7" strokeWidth={2} />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+function PromotionsPanel() {
+  return (
+    <div className="seller-panel">
+      <h2>Promotions</h2>
+      <p className="seller-form-note">Create discounts, flash sales and coupons. Live campaigns connect in the backend phase.</p>
+      <button className="seller-primary-btn" type="button">Create promotion</button>
+    </div>
+  );
+}
+
+function SubscriptionPanel() {
+  return (
+    <div className="seller-panel">
+      <h2>Subscription</h2>
+      <div className="seller-plan-grid">
+        {["Free", "Basic", "Professional", "Premium"].map((plan) => (
+          <article key={plan} className={`seller-plan-card${plan === "Free" ? " is-current" : ""}`}>
+            <strong>{plan}</strong>
+            <p>{plan === "Free" ? "Current plan" : "Upgrade to unlock more tools"}</p>
+            <button type="button" className="seller-secondary-btn">{plan === "Free" ? "Current" : "Upgrade"}</button>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SettingsPanel({ store }: { store: NonNullable<ReturnType<typeof getSellerStore>> }) {
+  const [name, setName] = useState(store.name);
+  const [desc, setDesc] = useState(store.description);
+  const [phone, setPhone] = useState(store.phone);
+  const [whatsapp, setWhatsapp] = useState(store.whatsapp);
+  const [hours, setHours] = useState(store.openingHours);
+
+  return (
+    <form
+      className="seller-panel seller-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        window.alert("Settings saved in demo mode. Publishing to live storefront requires the backend phase.");
+      }}
+    >
+      <h2>Store Settings</h2>
+      <p className="seller-form-note">Customize identity, contact and appearance. Live publish comes with Supabase wiring.</p>
+      <label>Store name<input value={name} onChange={(e) => setName(e.target.value)} /></label>
+      <label>Description<textarea value={desc} onChange={(e) => setDesc(e.target.value)} rows={3} /></label>
+      <label>Phone<input value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+      <label>WhatsApp (digits)<input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} /></label>
+      <label>Opening hours<input value={hours} onChange={(e) => setHours(e.target.value)} /></label>
+      <label>Store code<input value={store.code} readOnly /></label>
+      <label>Public store URL<input value={`/store/${store.slug}`} readOnly /></label>
+      <div className="seller-form-actions">
+        <button className="seller-primary-btn" type="submit">Save changes</button>
+        <Link className="seller-secondary-btn" params={{ slug: store.slug }} to="/store/$slug">Preview store</Link>
+      </div>
+    </form>
+  );
+}
+
+function SupportPanel() {
+  return (
+    <div className="seller-panel">
+      <h2>Support</h2>
+      <p className="seller-form-note">Contact Robinson Plaza support for store verification, payouts and technical help.</p>
+      <Link className="seller-primary-btn" to="/contact">Contact support</Link>
+    </div>
+  );
+}
