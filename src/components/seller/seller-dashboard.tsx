@@ -534,7 +534,7 @@ function ProductsPanel({
   );
 }
 
-function AddProductPanelfunction AddProductPanel({ storeId, storeName, onDone }: { storeId: string; storeName: string; onDone: () => void }) {
+function AddProductPanel({ storeId, storeName, onDone }: { storeId: string; storeName: string; onDone: () => void }) {
   const [name, setName] = useState("");
   const [brand, setBrand] = useState("");
   const [category, setCategory] = useState("phones");
@@ -733,7 +733,7 @@ function AddProductPanelfunction AddProductPanel({ storeId, storeName, onDone }:
   );
 }
 
-function OrdersPanelfunction OrdersPanel({ orders }: { orders: ReturnType<typeof getSellerOrders> }) {
+function OrdersPanel({ orders }: { orders: ReturnType<typeof getSellerOrders> }) {
   const [rows, setRows] = useState(orders);
   const [tab, setTab] = useState<"all" | SellerOrderStatus>("all");
   const filtered = tab === "all" ? rows : rows.filter((o) => o.status === tab);
@@ -1103,28 +1103,6 @@ function SettingsPanel({ store }: { store: NonNullable<ReturnType<typeof getSell
           )}
           <button className="seller-primary-btn" type="submit">Save Changes</button>
         </form>
-      </div>
-    </div>
-  );
-}
-
-function NotificationsPanelfunction NotificationsPanel() {
-  const items = [
-    { id: 1, title: "New order received", body: "Order #RP1001 needs acceptance.", time: "2 min ago", unread: true },
-    { id: 2, title: "Low stock alert", body: "One of your products is running low.", time: "1 hour ago", unread: true },
-    { id: 3, title: "Promotion ending", body: "Weekend flash sale ends tomorrow.", time: "Yesterday", unread: false },
-  ];
-  return (
-    <div className="seller-panel">
-      <h2>Notifications</h2>
-      <div className="seller-notify-list">
-        {items.map((n) => (
-          <article key={n.id} className={`seller-notify-card${n.unread ? " is-unread" : ""}`}>
-            <strong>{n.title}</strong>
-            <p>{n.body}</p>
-            <small>{n.time}</small>
-          </article>
-        ))}
       </div>
     </div>
   );
