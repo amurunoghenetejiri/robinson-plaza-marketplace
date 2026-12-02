@@ -246,6 +246,8 @@ function Header() {
         <nav aria-label="Mobile navigation" className="mobile-menu-panel is-open">
           <Link onClick={() => setMenuOpen(false)} to="/products">All products</Link>
           <Link onClick={() => setMenuOpen(false)} to="/stores">Stores</Link>
+          <Link onClick={() => setMenuOpen(false)} to="/repairs">Repairs</Link>
+          <Link onClick={() => setMenuOpen(false)} to="/bookings">My bookings</Link>
           <Link onClick={() => setMenuOpen(false)} params={{ collection: "uk-used" }} to="/collections/$collection">UK Used Products</Link>
           <Link onClick={() => setMenuOpen(false)} params={{ collection: "secondhand" }} to="/collections/$collection">Secondhand Products</Link>
           <Link onClick={() => setMenuOpen(false)} params={{ collection: "deals" }} to="/collections/$collection">Deals</Link>
@@ -264,8 +266,8 @@ function MobileNavigation() {
   return (
     <nav aria-label="Mobile shortcuts" className="mobile-bottom-nav">
       <Link activeOptions={{ exact: true }} activeProps={{ className: "mobile-nav-active" }} to="/"><House aria-hidden="true" className="nav-icon" /><span>Home</span></Link>
-      <Link activeProps={{ className: "mobile-nav-active" }} to="/repairs"><Wrench aria-hidden="true" className="nav-icon" /><span>Repairs</span></Link>
-      <Link activeProps={{ className: "mobile-nav-active" }} to="/bookings"><span className="mobile-nav-icon"><Clock3 aria-hidden="true" className="nav-icon" /></span><span>Bookings</span></Link>
+      <Link activeProps={{ className: "mobile-nav-active" }} to="/stores"><Store aria-hidden="true" className="nav-icon" /><span>Stores</span></Link>
+      <Link activeProps={{ className: "mobile-nav-active" }} to="/cart"><span className="mobile-nav-icon"><ShoppingCart aria-hidden="true" className="nav-icon" />{cartCount > 0 && <small>{cartCount}</small>}</span><span>Cart</span></Link>
       <Link activeProps={{ className: "mobile-nav-active" }} to="/account"><User aria-hidden="true" className="nav-icon" /><span>Account</span></Link>
     </nav>
   );
@@ -441,11 +443,12 @@ function ProductShelf({ title, collection, items }: { title: string; collection:
             </div>
           ))}
         </div>
-        <div className="shelf-scroll-hint" aria-hidden="true">
-          <span className="shelf-scroll-track">
-            <span className="shelf-scroll-thumb" style={{ transform: `translateX(${progress * 140}%)` }} />
-          </span>
-          <small>Swipe to explore</small>
+        <div className="shelf-scroll-dots" aria-hidden="true">
+          {[0, 1, 2].map((dot) => {
+            const active =
+              progress < 0.33 ? dot === 0 : progress < 0.66 ? dot === 1 : dot === 2;
+            return <span key={dot} className={`shelf-dot${active ? " is-active" : ""}`} />;
+          })}
         </div>
       </div>
     </section>
@@ -516,25 +519,36 @@ export function HomePage() {
   const recommended = [...products].filter((product) => product.rating >= 4.7).sort((a, b) => b.rating - a.rating).slice(0, 8);
   const nearby = products.filter((product) => getStore(product.storeId)?.location === "Robinson Plaza, Warri").slice(0, 8);
   return (
-    <div className="home-page">
+    <div className="home-page home-page-v2">
       <HeroBanner />
+
+      <section className="home-quick-strip" aria-label="Quick links">
+        <Link className="quick-chip" to="/products"><Grid2X2 aria-hidden="true" /> All products</Link>
+        <Link className="quick-chip" params={{ collection: "deals" }} to="/collections/$collection"><Gift aria-hidden="true" /> Deals</Link>
+        <Link className="quick-chip" params={{ collection: "uk-used" }} to="/collections/$collection"><BadgeCheck aria-hidden="true" /> UK Used</Link>
+        <Link className="quick-chip" to="/repairs"><Wrench aria-hidden="true" /> Repairs</Link>
+        <Link className="quick-chip" to="/stores"><Store aria-hidden="true" /> Stores</Link>
+      </section>
+
       <CategoryShortcuts />
-      <section className="home-section">
+
+      <section className="home-section home-spotlight">
         <div className="home-feature-grid">
           <div className="home-store-shelf">
-            <SectionHeading title="Top Rated Stores" link={<Link to="/stores">View all stores <ArrowRight aria-hidden="true" /></Link>} />
+            <SectionHeading title="Top Rated Stores" link={<Link to="/stores">View all <ArrowRight aria-hidden="true" /></Link>} />
             <div className="store-card-grid">{topStores.map((store) => <StoreCard key={store.id} store={store} />)}</div>
           </div>
           <OfferBanner />
         </div>
       </section>
+
       <section className="home-section">
-        <SectionHeading title="Trending Products" link={<Link to="/products">View all products <ArrowRight aria-hidden="true" /></Link>} />
-        <ProductGrid items={trending} />
+        <SectionHeading title="Trending now" link={<Link to="/products">See all <ArrowRight aria-hidden="true" /></Link>} />
+        <div className="product-grid home-trending-grid">{trending.map((product) => <ProductCard key={product.id} product={product} />)}</div>
       </section>
       <section className="home-section">
         <SectionHeading title="Just Added" link={<Link params={{ collection: "new-arrivals" }} to="/collections/$collection">See all new arrivals <ArrowRight aria-hidden="true" /></Link>} />
-        <ProductGrid items={newest} />
+        <div className="product-grid">{newest.map((product) => <ProductCard key={product.id} product={product} />)}</div>
       </section>
       <ProductShelf collection="best-sellers" items={bestSellers} title="Best Sellers" />
       <ProductShelf collection="recommended" items={recommended} title="Recommended Products" />
@@ -549,6 +563,7 @@ export function HomePage() {
     </div>
   );
 }
+
 
 type SortOrder = "recommended" | "newest" | "price-low" | "price-high" | "rating";
 
