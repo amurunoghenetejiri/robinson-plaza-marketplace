@@ -54,15 +54,15 @@ import {
   formatNaira,
   getProduct,
   getStore,
+  getStoreBranding,
+  getStoreBySlug,
+  getStoreProducts,
   products,
   stores,
   type MarketplaceProduct,
   type MarketplaceStore,
-  type ProductFilters,, getStoreBranding, stores as allStoresList,
-  getStoreBySlug,
-  getStoreProducts,
+  type ProductFilters,
 } from "@/lib/marketplace-data";
-// store branding helpers imported below if needed
 import { useMarketplace } from "@/components/marketplace/marketplace-provider";
 import plazaHero from "@/assets/robinson-plaza-hero.webp";
 import { FloatingCartFab } from "@/components/marketplace/floating-cart-fab";
@@ -548,7 +548,7 @@ function OfferBanner() {
 
 export function HomePage() {
   const catalog = products.filter((product): product is MarketplaceProduct => Boolean(product && product.id && product.name));
-  const topStores = stores.filter((store) => ["tech-world", "gadget-hub", "digital-zone", "fashion-plus"].includes(store.id));
+  const topStores = [...stores].filter((s) => s.verified).sort((a, b) => b.rating - a.rating).slice(0, 8);
   const trending = [...catalog].sort((a, b) => (b.views ?? 0) - (a.views ?? 0)).slice(0, 6);
   const newest = catalog.filter((product) => product.newlyAdded).slice(0, 6);
   const bestSellers = catalog.filter((product) => product.bestSeller).slice(0, 8);
@@ -571,13 +571,13 @@ export function HomePage() {
       <CategoryShortcuts />
 
       <section className="home-section home-spotlight">
-        <div className="home-feature-grid">
-          <div className="home-store-shelf">
-            <SectionHeading title="Top Rated Stores" link={<Link to="/stores">View all <ArrowRight aria-hidden="true" /></Link>} />
-            <div className="store-card-grid">{topStores.map((store) => <StoreCard key={store.id} store={store} />)}</div>
-          </div>
-          <OfferBanner />
+        <SectionHeading title="Top Rated Stores" link={<Link to="/stores">View all <ArrowRight aria-hidden="true" /></Link>} />
+        <div className="home-stores-scroll" aria-label="Top rated stores">
+          {topStores.map((store) => (
+            <StoreCard key={store.id} store={store} />
+          ))}
         </div>
+        <OfferBanner />
       </section>
 
       <section className="home-section">

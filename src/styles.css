@@ -5042,3 +5042,192 @@
     display: none;
   }
 }
+
+
+/* ========== Home stores horizontal scroll ========== */
+.home-stores-scroll {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 4px 2px 10px;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.home-stores-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.home-stores-scroll .store-card-v2 {
+  flex: 0 0 min(78vw, 280px);
+  scroll-snap-align: start;
+  max-width: 300px;
+}
+
+.home-stores-scroll .store-card-banner {
+  height: 80px;
+}
+
+.home-stores-scroll .store-card-body {
+  padding: 10px 12px 12px;
+  gap: 10px;
+}
+
+.home-stores-scroll .store-card-logo {
+  width: 42px;
+  height: 42px;
+  margin-top: -24px;
+}
+
+.home-stores-scroll .store-visit-link {
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+/* ========== Tighter product shelf cards (Best Sellers etc) ========== */
+.product-shelf-item {
+  flex: 0 0 148px !important;
+  max-width: 148px;
+}
+
+.product-shelf-item .product-card,
+.product-shelf-item .product-card-compact {
+  border-radius: 14px;
+}
+
+.product-shelf-item .product-card-image-wrap {
+  aspect-ratio: 1;
+}
+
+.product-shelf-item .product-card-body {
+  padding: 8px 9px 10px !important;
+}
+
+.product-shelf-item .product-card-name {
+  font-size: 11.5px !important;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.5em;
+}
+
+.product-shelf-item .product-price-row {
+  font-size: 12px;
+}
+
+.product-shelf-item .product-card-meta {
+  font-size: 10.5px;
+}
+
+.product-shelf-item .product-add-cart {
+  width: 30px !important;
+  height: 30px !important;
+}
+
+.product-shelf-item .product-favorite {
+  width: 28px !important;
+  height: 28px !important;
+}
+
+.product-shelf-item .product-discount {
+  font-size: 10px;
+  padding: 2px 6px;
+}
+
+/* ========== Mobile tighter overall ========== */
+@media (max-width: 860px) {
+  .home-page-v2 .plaza-hero {
+    min-height: 220px;
+    border-radius: 16px;
+  }
+
+  .home-page-v2 .plaza-hero-copy {
+    padding: 20px 16px;
+  }
+
+  .home-page-v2 .plaza-hero h1 {
+    font-size: 22px;
+  }
+
+  .home-page-v2 .section-heading h2 {
+    font-size: 16px;
+  }
+
+  .home-page-v2 .home-section {
+    margin: 18px 0;
+  }
+
+  .quick-chip {
+    padding: 7px 11px;
+    font-size: 11.5px;
+  }
+
+  .category-shortcut {
+    min-width: 72px;
+    padding: 10px 6px;
+  }
+
+  .category-shortcut span {
+    font-size: 11px;
+  }
+
+  .product-grid {
+    gap: 10px;
+  }
+
+  .product-card-body {
+    padding: 9px 10px 10px;
+  }
+
+  .product-card-name {
+    font-size: 12px;
+  }
+
+  .product-shelf-item {
+    flex: 0 0 132px !important;
+    max-width: 132px;
+  }
+
+  .product-shelf-item .product-card-body {
+    padding: 7px 8px 8px !important;
+  }
+
+  .product-shelf-item .product-card-name {
+    font-size: 11px !important;
+  }
+
+  .mobile-bottom-nav-inner {
+    padding: 6px 6px;
+    border-radius: 18px;
+  }
+
+  .mobile-bottom-nav-v2 a {
+    font-size: 9.5px;
+  }
+
+  .mobile-bottom-nav-v2 .nav-pill {
+    width: 36px;
+    height: 28px;
+  }
+
+  .mobile-bottom-nav-v2 a svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .store-card-v2 .store-visit-link {
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+
+  .stores-hero-copy {
+    padding: 20px 16px;
+  }
+
+  .stores-hero-copy h1 {
+    font-size: 22px;
+  }
+}
