@@ -31,7 +31,7 @@ function SignupPage() {
       setError(err.message);
       return;
     }
-    navigate({ to: role === "shop_owner" ? "/owner" : "/account" });
+    navigate({ to: "/account" });
   }
 
   return (
