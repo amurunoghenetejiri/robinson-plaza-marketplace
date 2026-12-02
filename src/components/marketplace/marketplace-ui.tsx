@@ -716,9 +716,9 @@ export function StoreDirectoryPage() {
 
       <div className="stores-directory-head">
         <h2>
-          <Store aria-hidden="true" /> Our Stores <small>({stores.length})</small>
+          <Store aria-hidden="true" /> Our Stores
         </h2>
-        <p>Discover amazing stores, each with unique products and great offers.</p>
+        <p>Shop from trusted sellers across Robinson Plaza — fashion, gadgets, beauty and more.</p>
       </div>
 
       <div className="store-directory-grid store-directory-grid-v2">

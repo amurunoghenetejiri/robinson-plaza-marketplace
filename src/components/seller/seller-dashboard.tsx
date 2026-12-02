@@ -146,7 +146,7 @@ export function SellerDashboardPage({ storeSlug }: { storeSlug: string }) {
               </button>
             );
           })}
-          <button className="seller-logout" onClick={() => navigate({ to: "/store/$slug", params: { slug: store.slug } })} type="button">
+          <button className="seller-logout" onClick={() => navigate({ to: "/" })} type="button">
             <LogOut aria-hidden="true" /> Logout
           </button>
         </nav>
@@ -249,7 +249,7 @@ export function SellerDashboardPage({ storeSlug }: { storeSlug: string }) {
                 </button>
               );
             })}
-            <button onClick={() => navigate({ to: "/store/$slug", params: { slug: store.slug } })} type="button">
+            <button onClick={() => navigate({ to: "/" })} type="button">
               <LogOut /> Logout
             </button>
           </div>
@@ -279,6 +279,19 @@ function DashboardHome({
 
   return (
     <div className="seller-dashboard-home">
+      <section className="seller-welcome-banner">
+        <div className="seller-welcome-copy">
+          <p className="seller-welcome-eyebrow">Store Owner</p>
+          <h2>Welcome back, {storeName} 👋</h2>
+          <p>Grow your business, reach more customers, and boost your sales on Robinson Plaza.</p>
+          <Link className="seller-welcome-cta" params={{ slug: storeSlug }} to="/store/$slug">View Your Store</Link>
+        </div>
+        <div className="seller-welcome-status">
+          <strong>Store Status</strong>
+          <span className="seller-status-pill">Verified ✓</span>
+          <p>Your store is active and visible to customers.</p>
+        </div>
+      </section>
       <div className="seller-stat-grid">
         <article className="seller-stat-card">
           <span className="seller-stat-icon products"><Box /></span>
@@ -469,7 +482,11 @@ function AddProductPanel({ storeId, storeName, onDone }: { storeId: string; stor
   const [condition, setCondition] = useState("New");
   const [negotiable, setNegotiable] = useState(true);
   const [image, setImage] = useState("https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=800&q=80");
+  const [images, setImages] = useState<string[]>([]);
+  const [tags, setTags] = useState("");
   const [description, setDescription] = useState("");
+  const [colour, setColour] = useState("");
+
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -529,7 +546,45 @@ function AddProductPanel({ storeId, storeName, onDone }: { storeId: string; stor
         </select>
       </label>
       <label className="seller-check"><input type="checkbox" checked={negotiable} onChange={(e) => setNegotiable(e.target.checked)} /> Allow negotiation</label>
-      <label>Image URL<input value={image} onChange={(e) => setImage(e.target.value)} placeholder="https://..." /></label>
+      <label>Colour<input value={colour} onChange={(e) => setColour(e.target.value)} placeholder="e.g. Black, Blue" /></label>
+      <label>Tags (helps search — e.g. secondhand, shoe, iphone)
+        <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="secondhand, shoe, uk used" />
+      </label>
+      {oldPrice && price && Number(oldPrice) > Number(price) ? (
+        <p className="seller-discount-hint">{Math.round(((Number(oldPrice) - Number(price)) / Number(oldPrice)) * 100)}% OFF will show on the product</p>
+      ) : null}
+      <label className="seller-upload-label">
+        Product images {condition !== "New" ? "(required for UK Used / Secondhand)" : ""}
+        <input
+          accept="image/*"
+          multiple
+          type="file"
+          onChange={(e) => {
+            const files = Array.from(e.target.files ?? []);
+            if (!files.length) return;
+            const readers = files.map(
+              (file) =>
+                new Promise<string>((resolve) => {
+                  const reader = new FileReader();
+                  reader.onload = () => resolve(String(reader.result || ""));
+                  reader.readAsDataURL(file);
+                }),
+            );
+            Promise.all(readers).then((urls) => {
+              setImages(urls.filter(Boolean));
+              if (urls[0]) setImage(urls[0]);
+            });
+          }}
+        />
+      </label>
+      {(images.length > 0 || image) && (
+        <div className="seller-image-previews">
+          {(images.length ? images : [image]).map((src, i) => (
+            <img key={i} alt="" src={src} />
+          ))}
+        </div>
+      )}
+      <label>Or image URL<input value={image} onChange={(e) => setImage(e.target.value)} placeholder="https://..." /></label>
       <label>Description<textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="Product details" /></label>
       <div className="seller-form-actions">
         <button className="seller-primary-btn" type="submit">Publish product</button>

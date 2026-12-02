@@ -6554,3 +6554,180 @@
   flex: 0 0 min(78vw, 280px);
   max-width: 300px;
 }
+
+
+/* Full logo - never crop text; transparent; crisp */
+.marketplace-logo {
+  display: inline-flex !important;
+  align-items: center;
+  background: transparent !important;
+  max-width: min(240px, 62vw) !important;
+  overflow: visible !important;
+}
+.marketplace-logo-img {
+  height: 42px !important;
+  width: auto !important;
+  max-width: min(240px, 62vw) !important;
+  object-fit: contain !important;
+  object-position: left center !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  image-rendering: auto;
+}
+@media (min-width: 861px) {
+  .marketplace-logo-img {
+    height: 46px !important;
+    max-width: 260px !important;
+  }
+}
+@media (max-width: 860px) {
+  .marketplace-logo {
+    max-width: min(200px, 58vw) !important;
+  }
+  .marketplace-logo-img {
+    height: 38px !important;
+  }
+}
+
+/* Store cards: milder blur, aligned logo + name */
+.store-card-v2.store-card-blur {
+  min-height: 200px;
+}
+.store-card-bg-img {
+  filter: blur(3.5px) saturate(1.08) brightness(0.95) !important;
+  transform: scale(1.06) !important;
+}
+.store-card-bg-shade {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.78) 55%, rgba(255,255,255,0.9) 100%) !important;
+}
+.store-card-v2.store-card-blur .store-card-top {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 12px !important;
+}
+.store-card-v2.store-card-blur .store-card-logo {
+  width: 52px !important;
+  height: 52px !important;
+  margin-top: 2px !important;
+  flex-shrink: 0 !important;
+  align-self: flex-start !important;
+}
+.store-card-v2.store-card-blur .store-card-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 2px;
+}
+.store-card-v2.store-card-blur .store-card-copy strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.25;
+  font-size: 15px;
+}
+
+/* Hide product/store quantity chips in page intros when present */
+.page-intro small.count-chip,
+.stores-heading-count {
+  display: none !important;
+}
+
+/* Seller welcome banner (premium dashboard) */
+.seller-welcome-banner {
+  display: grid;
+  grid-template-columns: 1.4fr 0.8fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.seller-welcome-copy {
+  border-radius: 18px;
+  padding: 20px 18px;
+  color: #fff;
+  background:
+    linear-gradient(120deg, rgba(6,40,20,0.88), rgba(10,122,47,0.72)),
+    url("https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1200&q=80") center/cover;
+}
+.seller-welcome-eyebrow {
+  margin: 0 0 6px;
+  font-size: 12px;
+  opacity: 0.9;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.seller-welcome-copy h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 800;
+}
+.seller-welcome-copy p {
+  margin: 0 0 14px;
+  opacity: 0.95;
+  max-width: 42ch;
+  font-size: 14px;
+}
+.seller-welcome-cta {
+  display: inline-flex;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: #fff;
+  color: #0a7a2f;
+  font-weight: 800;
+  font-size: 13px;
+  text-decoration: none;
+}
+.seller-welcome-status {
+  border-radius: 18px;
+  padding: 18px;
+  background: #053b22;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+}
+.seller-status-pill {
+  display: inline-flex;
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-weight: 800;
+  font-size: 12px;
+}
+.seller-discount-hint {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  color: #0a7a2f;
+  font-weight: 800;
+  font-size: 13px;
+}
+.seller-upload-label input[type="file"] {
+  margin-top: 6px;
+  font-weight: 500;
+}
+.seller-image-previews {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.seller-image-previews img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+}
+@media (max-width: 900px) {
+  .seller-welcome-banner {
+    grid-template-columns: 1fr;
+  }
+}
