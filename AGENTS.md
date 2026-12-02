@@ -32,4 +32,4 @@ use the editor.
 
 - Keep sample products and stores in a shared browser-safe data module so every discovery view draws from the same multi-store catalogue.
 - Use one shared customer-facing shell and reusable catalogue views so navigation and shopping interactions stay consistent across routes.
-- Keep Phase 2 checkout, repair booking, and seller dashboard interactions in shared frontend state; do not claim orders or payments are durable or completed until a verified backend flow exists.
+- Use Lovable Cloud for authentication, profiles, roles, seller applications, stores, products, and customer orders; protect role changes and seller data with row-level policies, never client-controlled role flags. Keep the shared browser-safe catalogue and marketplace shell, and leave payment status pending until a provider confirms payment.

@@ -1,15 +1,15 @@
 # Robinson Plaza
 
-Phase 1 (done): marketplace shell, homepage, catalogue, categories, search, stores, and information pages.
+Phase 1 (done): Robinson Plaza marketplace shell, customer catalogue, discovery, stores and information pages.
 
-## Current request — gadget marketplace and shopping flows
-- [ ] Remove fashion, beauty, and non-gadget listings; add the requested gadget categories, stores, and 20+ products with their stated prices.
-- [ ] Use cropped product, store, and plaza images from the uploaded references through project asset pointers.
-- [ ] Match the reference homepage, green navigation, category shortcuts, featured stores, product shelves, discount banner, and UK Used filters.
-- [ ] Build gadget storefront and product detail screens with store attribution, follow, wishlist, gallery, quantity, and buy actions.
-- [ ] Make the requested two-item cart totals and checkout options work through shared frontend state without claiming a payment was processed.
-- [ ] Add responsive repair booking and seller dashboard pages, plus the requested login/sign-up modal and Account navigation.
-- [ ] Add/refresh rule tests; verify shopping flows and desktop/mobile rendering; confirm route metadata and a clean preview.
+## Current request — Cloud accounts, role workspaces and seeded marketplace data
+- [ ] Enable email/password and Google login, with customer profiles and protected role assignment.
+- [ ] Add Cloud tables and access rules for profiles, roles, stores, products and customer orders.
+- [ ] Seed 20 additional shop records and 50 additional product records, each linked to a store and image.
+- [ ] Build polished customer, store-owner and admin pages with real sign-in state and role-aware navigation.
+- [ ] Keep the existing Robinson Plaza branding; make store/product records flow through the public catalogue and owner tools.
+- [ ] Add tests for default role assignment and permissions; verify registration, sign-in, seller/admin access, browsing and mobile rendering.
+- [ ] Confirm each content page has unique metadata and the preview reports no build/runtime errors.
 
 ## Payment boundary
-- [ ] Live Paystack charges remain unavailable until the required payment credentials and server-side payment flow are explicitly configured; never report sample checkout as paid.
+- [ ] Do not claim a payment is completed until a verified payment provider flow is configured; sample checkout stays explicitly unpaid.
