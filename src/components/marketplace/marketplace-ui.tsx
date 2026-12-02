@@ -90,15 +90,14 @@ function CategoryIcon({ slug, className }: { slug: string; className?: string })
 
 export function MarketplaceLogo({ compact = false }: { compact?: boolean }) {
   return (
-    <Link to="/" aria-label="Robinson Plaza home" className="marketplace-logo">
-      <span className="marketplace-logo-mark">
-        <ShoppingBag aria-hidden="true" />
-        <span aria-hidden="true">R</span>
+    <Link aria-label="Robinson Plaza home" className={`marketplace-logo${compact ? " is-compact" : ""}`} to="/">
+      <span className="marketplace-logo-mark" aria-hidden="true">
+        <span className="marketplace-logo-bag">R</span>
       </span>
       {!compact && (
-        <span className="marketplace-logo-type">
+        <span className="marketplace-logo-text">
           <strong>ROBINSON</strong>
-          <strong>PLAZA</strong>
+          <em>PLAZA</em>
         </span>
       )}
     </Link>
@@ -210,7 +209,7 @@ function Header() {
               <span>Wishlist</span>
               {wishlist.length > 0 && <small>{wishlist.length}</small>}
             </Link>
-            <Link to="/cart" className="header-action header-cart-action" aria-label="Cart">
+            <Link to="/cart" className="header-action header-cart-action desktop-only-action" aria-label="Cart">
               <ShoppingCart aria-hidden="true" />
               <span>Cart</span>
               {cartCount > 0 && <small>{cartCount}</small>}
@@ -220,7 +219,7 @@ function Header() {
               <span>Account</span>
             </Link>
           </div>
-          <Button aria-label={searchOpen ? "Close search" : "Search products"} className="mobile-search-link" onClick={() => setSearchOpen((open) => !open)} size="icon" variant="ghost"><Search aria-hidden="true" /></Button>
+          <Link aria-label="Search products" className="mobile-search-link" to="/search"><Search aria-hidden="true" /></Link>
         </div>
       </div>
       {searchOpen && <div className="mobile-search-row"><HeaderSearch /></div>}
@@ -243,6 +242,8 @@ function Header() {
           <Link activeProps={{ className: "nav-active" }} to="/stores"><Store aria-hidden="true" /> Stores</Link>
           <Link params={{ collection: "deals" }} activeProps={{ className: "nav-active" }} to="/collections/$collection"><Gift aria-hidden="true" /> Deals</Link>
           <Link params={{ collection: "flash-sales" }} activeProps={{ className: "nav-active" }} to="/collections/$collection"><Flame aria-hidden="true" /> Flash Sales</Link>
+          <Link activeProps={{ className: "nav-active" }} to="/repairs"><Wrench aria-hidden="true" /> Repairs</Link>
+          <Link activeProps={{ className: "nav-active" }} to="/bookings"><Clock3 aria-hidden="true" /> My Bookings</Link>
           <Link activeProps={{ className: "nav-active" }} to="/about"><BadgeCheck aria-hidden="true" /> About</Link>
           <Link activeProps={{ className: "nav-active" }} to="/contact"><Mail aria-hidden="true" /> Contact</Link>
         </div>
@@ -725,10 +726,8 @@ export function StoreDirectoryPage() {
 export function StorefrontPage({ storeSlug }: { storeSlug: string }) {
   const store = getStoreBySlug(storeSlug);
   const [activeCategory, setActiveCategory] = useState("all");
-  const [storeQuery, setStoreQuery] = useState("");
   const [following, setFollowing] = useState(false);
   const navigate = useNavigate();
-  const { cartCount } = useMarketplace();
 
   if (!store) {
     return (
@@ -740,141 +739,114 @@ export function StorefrontPage({ storeSlug }: { storeSlug: string }) {
     );
   }
 
-  const branding = getStoreBranding(store.id) ?? {
-    storeId: store.id,
-    tagline: store.name,
-    motto: store.description,
-    bannerImage: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1400&q=80",
-    accent: "#0a7a2f",
-    categories: [{ id: "all", label: "All Products" }],
-    services: [
-      { id: "delivery", title: "Fast Delivery", subtitle: "Across Warri" },
-      { id: "returns", title: "Easy Returns", subtitle: "7 Days" },
-      { id: "pay", title: "Secure Payments", subtitle: "Powered by Paystack" },
-      { id: "support", title: "24/7 Support", subtitle: "Always Here" },
-    ],
-  };
-  const storeCategories = branding.categories ?? [{ id: "all", label: "All Products" }];
-  const storeServices = branding.services ?? [];
-  const storeProducts = getStoreProducts(store.id) ?? [];
-  const q = storeQuery.trim().toLowerCase();
-  const filtered = storeProducts.filter((product) => {
-    const matchesQuery =
-      !q ||
-      product.name.toLowerCase().includes(q) ||
-      product.brand.toLowerCase().includes(q) ||
-      product.category.toLowerCase().includes(q);
-    if (!matchesQuery) return false;
-    if (activeCategory === "all") return true;
-    const cat = activeCategory.toLowerCase();
-    const hay = `${product.name} ${product.category} ${product.brand}`.toLowerCase();
-    if (cat === "phones") return product.category === "phones";
-    if (cat === "laptops") return product.category === "laptops";
-    if (cat === "desktops") return product.category === "desktops";
-    if (cat === "accessories" || cat === "headphones" || cat === "chargers" || cat === "watches")
-      return product.category === "accessories";
-    if (cat === "shoes") return /shoe|sneaker|heel|runner/i.test(hay);
-    if (cat === "bags") return /bag|handbag|tote|crossbody/i.test(hay);
-    if (cat === "mens" || cat === "womens") return product.category === "fashion";
-    if (cat === "skincare" || cat === "makeup" || cat === "perfume" || cat === "hair")
-      return product.category === "beauty";
-    if (cat === "consoles" || cat === "controllers") return product.category === "gaming";
-    if (cat === "kitchen" || cat === "appliances" || cat === "living")
-      return product.category === "appliances" || product.category === "home-living";
-    return product.category.includes(cat) || hay.includes(cat);
+  const branding = getStoreBranding(store.id);
+  const bannerImage =
+    branding?.bannerImage ||
+    "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1600&q=80";
+  const storeProducts = (getStoreProducts(store.id) ?? []).filter(Boolean);
+  const logo = getStoreLogo(store);
+
+  // Build category tabs only from products that actually exist in this store
+  const categoryDefs: { id: string; label: string; match: (p: MarketplaceProduct) => boolean }[] = [
+    { id: "all", label: "All Products", match: () => true },
+    { id: "phones", label: "Phones", match: (p) => p.category === "phones" || /iphone|samsung|tecno|infinix|itel|galaxy|phone/i.test(p.name) },
+    { id: "laptops", label: "Laptops", match: (p) => p.category === "laptops" || /laptop|macbook|thinkpad/i.test(p.name) },
+    { id: "accessories", label: "Accessories", match: (p) => p.category === "accessories" || /headphone|charger|earbud|cable|power bank/i.test(p.name) },
+    { id: "gaming", label: "Gaming", match: (p) => p.category === "gaming" || /ps5|xbox|console|controller|game/i.test(p.name) },
+    { id: "mens", label: "Men's Wear", match: (p) => /men|shirt|polo|trouser|jacket/i.test(`${p.name} ${p.category}`) && p.category === "fashion" },
+    { id: "womens", label: "Women's Wear", match: (p) => /women|dress|skirt|blouse/i.test(`${p.name} ${p.category}`) && p.category === "fashion" },
+    { id: "shoes", label: "Shoes", match: (p) => /shoe|sneaker|heel|boot/i.test(p.name) },
+    { id: "bags", label: "Bags", match: (p) => /bag|handbag|tote|leather/i.test(p.name) },
+    { id: "beauty", label: "Beauty", match: (p) => p.category === "beauty" },
+    { id: "kitchen", label: "Kitchen", match: (p) => /kitchen|cook|blender|kettle/i.test(p.name) || p.category === "appliances" },
+  ];
+
+  const storeCategories = categoryDefs.filter((tab) => {
+    if (tab.id === "all") return true;
+    return storeProducts.some((p) => tab.match(p));
   });
 
+  const activeDef = categoryDefs.find((c) => c.id === activeCategory) ?? categoryDefs[0];
+  const filtered =
+    activeCategory === "all"
+      ? storeProducts
+      : storeProducts.filter((p) => activeDef.match(p));
+
   const wa = `https://wa.me/${store.whatsapp}?text=${encodeURIComponent(`Hi ${store.name}, I found you on Robinson Plaza.`)}`;
-  const productCount = storeProducts.length;
 
   return (
     <div className="store-universe">
-      <header className="store-universe-header">
-        <div className="store-universe-header-inner">
+      <header className="store-universe-header store-universe-header-minimal">
+        <div className="store-universe-header-inner store-universe-header-3col">
           <button className="leave-store-btn" onClick={() => navigate({ to: "/stores" })} type="button">
             ← Leave store
           </button>
-          <Link className="leave-store-btn" style={{ marginLeft: 6 }} to="/seller/$slug" params={{ slug: store.slug }}>
-            Owner dashboard
-          </Link>
-          <div className="store-universe-brand">
-            <img alt={`${store.name} logo`} className="store-avatar store-universe-logo store-logo-img" src={getStoreLogo(store)} />
+          <div className="store-universe-brand store-universe-brand-center">
+            <img alt="" className="store-avatar store-universe-logo store-logo-img" src={logo} />
             <div>
               <strong>{store.name}</strong>
-              <small>{store.code} · Robinson Plaza</small>
+              <small>{store.code || store.slug} · Robinson Plaza</small>
             </div>
           </div>
-          <form
-            className="store-universe-search"
-            onSubmit={(e) => {
-              e.preventDefault();
-            }}
-          >
-            <Search aria-hidden="true" />
-            <input
-              aria-label="Search in this store"
-              onChange={(e) => setStoreQuery(e.target.value)}
-              placeholder="Search in this store..."
-              value={storeQuery}
-            />
-          </form>
-          <div className="store-universe-actions">
-            <Link aria-label="Wishlist" to="/wishlist">
-              <Heart aria-hidden="true" />
-            </Link>
-            <Link aria-label="Cart" to="/cart">
-              <ShoppingCart aria-hidden="true" />
-              {cartCount > 0 && <small>{cartCount}</small>}
-            </Link>
-          </div>
+          <Link className="owner-dashboard-btn" params={{ slug: store.slug }} to="/seller/$slug">
+            Owner dashboard
+          </Link>
         </div>
       </header>
 
-      <section className="store-hero-banner">
-        <div className="store-hero-left">
-          <div className="store-hero-identity">
-            <img alt={`${store.name} logo`} className="store-avatar store-hero-logo store-logo-img" src={getStoreLogo(store)} />
+      {/* Full-bleed store hero — no plain white panel */}
+      <section
+        className="store-hero-fullbleed"
+        style={{
+          backgroundImage: `linear-gradient(100deg, rgba(6,28,16,0.82) 0%, rgba(6,28,16,0.45) 45%, rgba(6,28,16,0.25) 100%), url(${bannerImage})`,
+        }}
+      >
+        <div className="store-hero-fullbleed-inner">
+          <div className="store-hero-identity-row">
+            <img alt={`${store.name} logo`} className="store-hero-logo-lg store-logo-img" src={logo} />
             <div>
               <h1>
-                {store.name} {store.verified && <span className="verified-pill"><BadgeCheck aria-hidden="true" /> Verified Store</span>}
+                {store.name}
+                {store.verified ? (
+                  <span className="verified-pill">
+                    <BadgeCheck aria-hidden="true" /> Verified Store
+                  </span>
+                ) : null}
               </h1>
               <p className="store-hero-rating">
-                <Star aria-hidden="true" /> {store.rating.toFixed(1)} ({store.reviews.toLocaleString()} reviews)
+                <Star aria-hidden="true" /> {Number(store.rating || 0).toFixed(1)} ({(store.reviews || 0).toLocaleString()} reviews)
               </p>
               <p className="store-hero-meta">
-                Store Code: {store.code} · Location: {store.location}
+                {(store as { code?: string }).code ? `Store Code: ${(store as { code?: string }).code} · ` : null}
+                Location: {store.location}
               </p>
-              <p className="store-hero-meta">
-                Contact: {store.phone}
-              </p>
+              <p className="store-hero-meta">Contact: {store.phone}</p>
             </div>
           </div>
+          <div className="store-hero-promo-block">
+            <h2>{branding?.tagline || store.name}</h2>
+            <p>{branding?.motto || store.description}</p>
+          </div>
           <div className="store-hero-cta-row">
-            <button className={`follow-store-btn${following ? " is-following" : ""}`} onClick={() => setFollowing((v) => !v)} type="button">
+            <button
+              className={`follow-store-btn${following ? " is-following" : ""}`}
+              onClick={() => setFollowing((v) => !v)}
+              type="button"
+            >
               {following ? "Following" : "Follow Store"}
             </button>
             <a className="contact-store-btn" href={wa} rel="noreferrer" target="_blank">
               Contact
             </a>
             <a className="whatsapp-store-btn" href={wa} rel="noreferrer" target="_blank">
-              <img alt="" className="whatsapp-logo" src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" />
               WhatsApp
             </a>
-          </div>
-        </div>
-        <div className="store-hero-right" style={{ backgroundImage: `linear-gradient(100deg, rgba(6,40,20,0.72), rgba(6,40,20,0.25)), url(${branding.bannerImage})` }}>
-          <div className="store-hero-promo">
-            <h2>{branding.tagline}</h2>
-            <p>{branding.motto ?? branding.banner ?? store.description}</p>
-            <button className={`follow-store-btn light${following ? " is-following" : ""}`} onClick={() => setFollowing((v) => !v)} type="button">
-              {following ? "Following" : "Follow Store"}
-            </button>
           </div>
         </div>
       </section>
 
       <div className="store-category-tabs" role="tablist" aria-label="Store categories">
-        {storeCategories.map((tab) => (
+        {(storeCategories.length ? storeCategories : [{ id: "all", label: "All Products" }]).map((tab) => (
           <button
             key={tab.id}
             className={activeCategory === tab.id ? "is-active" : ""}
@@ -883,13 +855,18 @@ export function StorefrontPage({ storeSlug }: { storeSlug: string }) {
             type="button"
           >
             {tab.label}
-            {tab.id === "all" ? ` (${productCount})` : ""}
+            {tab.id === "all" ? ` (${storeProducts.length})` : ""}
           </button>
         ))}
       </div>
 
       <div className="store-services-row">
-        {storeServices.map((service) => (
+        {(branding?.services ?? [
+          { id: "delivery", title: "Fast Delivery", subtitle: "Across Warri" },
+          { id: "returns", title: "Easy Returns", subtitle: "7 Days" },
+          { id: "pay", title: "Secure Payments", subtitle: "Powered by Paystack" },
+          { id: "support", title: "24/7 Support", subtitle: "Always Here" },
+        ]).map((service) => (
           <div className="store-service-card" key={service.id}>
             {service.id === "delivery" && <Truck aria-hidden="true" />}
             {service.id === "returns" && <RotateCcw aria-hidden="true" />}
@@ -906,7 +883,7 @@ export function StorefrontPage({ storeSlug }: { storeSlug: string }) {
       <section className="store-products-section">
         <div className="store-products-head">
           <h2>
-            {activeCategory === "all" ? "All products" : storeCategories.find((c) => c.id === activeCategory)?.label}
+            {activeCategory === "all" ? "All products" : activeDef.label}
             <small>{filtered.length} items</small>
           </h2>
         </div>
@@ -916,74 +893,6 @@ export function StorefrontPage({ storeSlug }: { storeSlug: string }) {
   );
 }
 
-
-function getProductGallery(product: MarketplaceProduct) {
-  // Sample multi-angle gallery using the primary image with position variants
-  return [
-    { id: "front", label: "Front", src: product.image, position: "center" },
-    { id: "side", label: "Side", src: product.image, position: "left center" },
-    { id: "detail", label: "Detail", src: product.image, position: "right center" },
-    { id: "back", label: "Back", src: product.image, position: "center top" },
-  ];
-}
-
-function getSampleReviews(product: MarketplaceProduct) {
-  const names = ["Chidi O.", "Amaka N.", "Tunde A.", "Blessing E.", "Ibrahim K.", "Ruth S."];
-  const comments = [
-    `Really solid ${product.brand} product. Matches the description and the seller at Robinson Plaza was helpful.`,
-    `Good value for the price. Condition was exactly as listed (${product.condition}).`,
-    `Would buy again. Shipping within the plaza was easy to arrange.`,
-    `Looks great in person. Packaging was careful and the item works as expected.`,
-    `Fair price and honest listing. Recommended if you are shopping around the plaza.`,
-    `Nice find. The photos were accurate and the store responded quickly.`,
-  ];
-  const count = Math.min(4, Math.max(2, Math.round(product.reviews / 80) || 3));
-  return Array.from({ length: count }, (_, index) => ({
-    id: `${product.id}-review-${index}`,
-    name: names[index % names.length],
-    rating: Math.min(5, Math.max(3, Math.round(product.rating - (index % 2) * 0.3))),
-    comment: comments[index % comments.length],
-    date: ["2 days ago", "1 week ago", "2 weeks ago", "3 weeks ago"][index % 4],
-  }));
-}
-
-
-function getProductSpecs(product: MarketplaceProduct) {
-  const isPhone = ["phones"].includes(product.category) || /iphone|galaxy|tecno|infinix|phone/i.test(product.name);
-  const isLaptop = ["laptops"].includes(product.category) || /thinkpad|macbook|laptop/i.test(product.name);
-  const used = product.condition === "UK Used" || product.condition === "Secondhand";
-  const specs: { label: string; value: string }[] = [
-    { label: "Brand", value: product.brand },
-    { label: "Condition", value: product.condition },
-    { label: "Category", value: product.category.replace(/-/g, " ") },
-  ];
-  if (isPhone) {
-    specs.push(
-      { label: "RAM", value: product.price > 500000 ? "8 GB" : "6 GB" },
-      { label: "Storage", value: product.price > 600000 ? "256 GB" : "128 GB" },
-      { label: "Colour", value: /black|graphite/i.test(product.name) ? "Black" : "Mixed / as shown" },
-      { label: "Network", value: "4G / 5G capable (as listed)" },
-      { label: "Battery health", value: used ? "78–88% (sample)" : "New sealed" },
-    );
-  } else if (isLaptop) {
-    specs.push(
-      { label: "RAM", value: "16 GB" },
-      { label: "Storage", value: "512 GB SSD" },
-      { label: "Display", value: '14" Full HD' },
-      { label: "Processor", value: "Intel Core i5 / equivalent" },
-    );
-  } else {
-    specs.push({ label: "Notes", value: "See seller listing for full specs." });
-  }
-  const missing = used
-    ? [
-        ...(isPhone ? ["Face ID / biometrics may be limited", "Original box not always included", "SIM tray condition varies"] : []),
-        ...(isLaptop ? ["Charger may be generic", "Battery cycle count higher"] : []),
-        "Cosmetic wear possible on edges",
-      ]
-    : [];
-  return { specs, missing, used };
-}
 
 export function ProductDetailPage({ productId }: { productId: string }) {
   const product = getProduct(productId);
@@ -998,14 +907,13 @@ export function ProductDetailPage({ productId }: { productId: string }) {
   const saved = wishlist.includes(product.id);
   const related = products.filter((item) => item.id !== product.id && item.category === product.category).slice(0, 8);
   const sameStore = products.filter((item) => item.id !== product.id && item.storeId === product.storeId).slice(0, 8);
-  const gallery = getProductGallery(product);
+  const gallery: string[] = (
+    product.images && product.images.length > 0
+      ? product.images
+      : [product.image, product.image, product.image]
+  ).filter((u): u is string => Boolean(u));
   const sampleReviews = getSampleReviews(product);
-  const activeImage = gallery[galleryIndex] ?? {
-    id: "front",
-    label: "Front",
-    src: product.image,
-    position: "center",
-  };
+  const activeImageSrc = gallery[galleryIndex] ?? product.image;
   const whatsappNumber = store?.whatsapp ?? "2348000000000";
   const waMessage = encodeURIComponent(`Hi, I'm interested in ${product.name} (${formatNaira(product.price)}) at Robinson Plaza.`);
   const waLink = `https://wa.me/${whatsappNumber}?text=${waMessage}`;
@@ -1034,7 +942,7 @@ export function ProductDetailPage({ productId }: { productId: string }) {
         <div className="product-detail-layout">
           <div className="product-detail-gallery">
             <div className="gallery-thumbs vertical" role="tablist" aria-label="Product images">
-              {gallery.map((item, index) => (
+              {(gallery ?? []).map((item, index) => (
                 <button
                   key={item.id}
                   type="button"
@@ -1053,7 +961,7 @@ export function ProductDetailPage({ productId }: { productId: string }) {
                 <Heart className={saved ? "is-filled" : ""} />
               </button>
               <button type="button" className="product-detail-image-button" onClick={() => setLightboxOpen(true)} aria-label="Open full-size product images">
-                <img alt={`${product.name} - ${activeImage.label}`} className="product-detail-image" src={activeImage.src} style={{ objectPosition: activeImage.position }} />
+                <img alt={`${product.name} - ${["Front", "Back", "Side"][galleryIndex] ?? "Photo"}`} className="product-detail-image" src={activeImageSrc} />
               </button>
             </div>
           </div>
@@ -1130,7 +1038,7 @@ export function ProductDetailPage({ productId }: { productId: string }) {
           <section className="product-specs home-section">
             <SectionHeading title="Key features & specs" />
             <div className="specs-grid">
-              {specs.map((row) => (
+              {(specs ?? []).map((row) => (
                 <div className="spec-row" key={row.label}>
                   <span>{row.label}</span>
                   <strong>{row.value}</strong>
@@ -1141,7 +1049,7 @@ export function ProductDetailPage({ productId }: { productId: string }) {
               <div className="missing-features">
                 <h3>What to check on this {product.condition.toLowerCase()} unit</h3>
                 <ul>
-                  {missing.map((item) => (
+                  {(missing ?? []).map((item) => (
                     <li key={item}>{item}</li>
                   ))}
                 </ul>
@@ -1161,7 +1069,7 @@ export function ProductDetailPage({ productId }: { productId: string }) {
           </div>
         </div>
         <div className="reviews-list">
-          {sampleReviews.map((review) => (
+          {(sampleReviews ?? []).map((review) => (
             <article key={review.id} className="review-card">
               <header>
                 <strong>{review.name}</strong>
@@ -1186,7 +1094,7 @@ export function ProductDetailPage({ productId }: { productId: string }) {
           <button type="button" className="lightbox-backdrop" aria-label="Close gallery" onClick={() => setLightboxOpen(false)} />
           <div className="lightbox-content">
             <button type="button" className="lightbox-close" aria-label="Close" onClick={() => setLightboxOpen(false)}><X /></button>
-            <img alt={`${product.name} - ${activeImage.label}`} src={activeImage.src} style={{ objectPosition: activeImage.position }} />
+            <img alt={`${product.name} - ${["Front", "Back", "Side"][galleryIndex] ?? "Photo"}`} src={activeImageSrc} />
             <div className="lightbox-controls">
               <Button aria-label="Previous image" size="icon" variant="secondary" onClick={() => setGalleryIndex((i) => (i - 1 + gallery.length) % gallery.length)}><ChevronLeft /></Button>
               <span>{galleryIndex + 1} / {gallery.length}</span>
