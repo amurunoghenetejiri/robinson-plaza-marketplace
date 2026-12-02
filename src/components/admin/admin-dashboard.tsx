@@ -80,9 +80,9 @@ export function AdminDashboard() {
     (async () => {
       setBusy(true);
       const [sRes, shRes, pRes] = await Promise.all([
-        supabase.from("admin_stats").select("*").maybeSingle(),
-        supabase.from("shops").select("*").order("name"),
-        supabase.from("products").select("id,name,category,price_ngn,stock,is_active,shop_id").order("name").limit(100),
+        (supabase as any).from("admin_stats").select("*").maybeSingle(),
+        (supabase as any).from("shops").select("*").order("name"),
+        (supabase as any).from("products").select("id,name,category,price_ngn,stock,is_active,shop_id").order("name").limit(100),
       ]);
       if (sRes.data) setStats(sRes.data as Stats);
       if (shRes.data) setShops(shRes.data as Shop[]);
@@ -93,7 +93,7 @@ export function AdminDashboard() {
 
   async function toggleShop(shop: Shop, field: "is_verified" | "is_active") {
     const next = !shop[field];
-    const { error } = await supabase.from("shops").update({ [field]: next }).eq("id", shop.id);
+    const { error } = await (supabase as any).from("shops").update({ [field]: next }).eq("id", shop.id);
     if (error) {
       toast.error(error.message);
       return;
@@ -104,7 +104,7 @@ export function AdminDashboard() {
 
   async function toggleProduct(p: Product) {
     const next = !p.is_active;
-    const { error } = await supabase.from("products").update({ is_active: next }).eq("id", p.id);
+    const { error } = await (supabase as any).from("products").update({ is_active: next }).eq("id", p.id);
     if (error) {
       toast.error(error.message);
       return;
