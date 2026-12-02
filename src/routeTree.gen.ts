@@ -229,10 +229,6 @@ export interface FileRoutesByFullPath {
   '/stores': typeof StoresRoute
   '/terms': typeof TermsRoute
   '/wishlist': typeof WishlistRoute
-  '/login': typeof LoginRoute
-  '/signup': typeof SignupRoute
-  '/admin': typeof AdminRoute
-  '/owner': typeof OwnerRoute
   '/category/$category': typeof CategoryCategoryRoute
   '/collections/$collection': typeof CollectionsCollectionRoute
   '/product/$productId': typeof ProductProductIdRoute
@@ -243,6 +239,10 @@ export interface FileRoutesByFullPath {
   '/seller/$slug': typeof SellerSlugRoute
   '/store/$slug': typeof StoreSlugRoute
   '/repairs/track/$id': typeof RepairsTrackIdRoute
+  '/login': typeof LoginRoute
+  '/signup': typeof SignupRoute
+  '/admin': typeof AdminRoute
+  '/owner': typeof OwnerRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -264,10 +264,6 @@ export interface FileRoutesByTo {
   '/stores': typeof StoresRoute
   '/terms': typeof TermsRoute
   '/wishlist': typeof WishlistRoute
-  '/login': typeof LoginRoute
-  '/signup': typeof SignupRoute
-  '/admin': typeof AdminRoute
-  '/owner': typeof OwnerRoute
   '/category/$category': typeof CategoryCategoryRoute
   '/collections/$collection': typeof CollectionsCollectionRoute
   '/product/$productId': typeof ProductProductIdRoute
@@ -278,6 +274,10 @@ export interface FileRoutesByTo {
   '/seller/$slug': typeof SellerSlugRoute
   '/store/$slug': typeof StoreSlugRoute
   '/repairs/track/$id': typeof RepairsTrackIdRoute
+  '/login': typeof LoginRoute
+  '/signup': typeof SignupRoute
+  '/admin': typeof AdminRoute
+  '/owner': typeof OwnerRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -300,10 +300,6 @@ export interface FileRoutesById {
   '/stores': typeof StoresRoute
   '/terms': typeof TermsRoute
   '/wishlist': typeof WishlistRoute
-  '/login': typeof LoginRoute
-  '/signup': typeof SignupRoute
-  '/admin': typeof AdminRoute
-  '/owner': typeof OwnerRoute
   '/category/$category': typeof CategoryCategoryRoute
   '/collections/$collection': typeof CollectionsCollectionRoute
   '/product/$productId': typeof ProductProductIdRoute
@@ -314,6 +310,10 @@ export interface FileRoutesById {
   '/seller/$slug': typeof SellerSlugRoute
   '/store/$slug': typeof StoreSlugRoute
   '/repairs/track/$id': typeof RepairsTrackIdRoute
+  '/login': typeof LoginRoute
+  '/signup': typeof SignupRoute
+  '/admin': typeof AdminRoute
+  '/owner': typeof OwnerRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -336,11 +336,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/stores'
     | '/terms'
-    | '/wishlist'
-  | '/owner'
-  | '/admin'
-  | '/signup'
-  | '/login'
+    | '/wishlist' | '/login' | '/signup' | '/admin' | '/owner'
     | '/category/$category'
     | '/collections/$collection'
     | '/product/$productId'
@@ -371,11 +367,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/stores'
     | '/terms'
-    | '/wishlist'
-  | '/owner'
-  | '/admin'
-  | '/signup'
-  | '/login'
+    | '/wishlist' | '/login' | '/signup' | '/admin' | '/owner'
     | '/category/$category'
     | '/collections/$collection'
     | '/product/$productId'
@@ -406,11 +398,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/stores'
     | '/terms'
-    | '/wishlist'
-  | '/owner'
-  | '/admin'
-  | '/signup'
-  | '/login'
+    | '/wishlist' | '/login' | '/signup' | '/admin' | '/owner'
     | '/category/$category'
     | '/collections/$collection'
     | '/product/$productId'
@@ -443,15 +431,15 @@ export interface RootRouteChildren {
   StoresRoute: typeof StoresRoute
   TermsRoute: typeof TermsRoute
   WishlistRoute: typeof WishlistRoute
-  LoginRoute: typeof LoginRoute
-  SignupRoute: typeof SignupRoute
-  AdminRoute: typeof AdminRoute
-  OwnerRoute: typeof OwnerRoute
   CategoryCategoryRoute: typeof CategoryCategoryRoute
   CollectionsCollectionRoute: typeof CollectionsCollectionRoute
   ProductProductIdRoute: typeof ProductProductIdRoute
   SellerSlugRoute: typeof SellerSlugRoute
   StoreSlugRoute: typeof StoreSlugRoute
+  LoginRoute: typeof LoginRoute
+  SignupRoute: typeof SignupRoute
+  AdminRoute: typeof AdminRoute
+  OwnerRoute: typeof OwnerRoute
 }
 
 declare module '@tanstack/react-router' {
