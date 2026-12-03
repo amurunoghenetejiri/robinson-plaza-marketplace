@@ -242,7 +242,15 @@ function Header() {
         </div>
       </nav>
       {menuOpen && (
-        <nav aria-label="Mobile navigation" className="mobile-menu-panel is-open">
+        <div className="mobile-menu-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />
+      )}
+      {menuOpen && (
+        <nav aria-label="Mobile navigation" className="mobile-menu-panel mobile-menu-fullscreen is-open">
+          <div className="mobile-menu-head">
+            <MarketplaceLogo />
+            <button type="button" className="mobile-menu-close" aria-label="Close menu" onClick={() => setMenuOpen(false)}><X /></button>
+          </div>
+          <p className="mobile-menu-tag">Shop 1,100+ stores · Warri</p>
           <Link onClick={() => setMenuOpen(false)} to="/products">All products</Link>
           <Link onClick={() => setMenuOpen(false)} to="/stores">Stores</Link>
           <Link onClick={() => setMenuOpen(false)} to="/repairs">Repairs</Link>
@@ -506,55 +514,138 @@ function ProductShelf({ title, collection, items }: { title: string; collection:
 }
 
 const heroSlides = [
-  { title: "Shop the Stores.", highlight: "All in One Place.", copy: "Discover products from stores at Robinson Plaza, Warri.", action: "Start Shopping", target: "/products" as const },
-  { title: "Find a new favourite.", highlight: "Shop local today.", copy: "Explore trusted stores and fresh picks in one marketplace.", action: "Explore Stores", target: "/stores" as const },
-  { title: "Everyday finds.", highlight: "Worth a closer look.", copy: "Browse new arrivals, popular products and current deals.", action: "See What's New", target: "/collections/$collection" as const },
+  {
+    id: "flash",
+    eyebrow: "⚡ Flash deals · Today only",
+    title: "Flash prices.",
+    highlight: "Gone by night.",
+    copy: "Phones, laptops and gadgets from Robinson Plaza stores — limited stock.",
+    action: "Shop flash deals",
+    href: "/collections/deals",
+    image: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1400&q=80",
+    accent: "#fbbf24",
+  },
+  {
+    id: "new",
+    eyebrow: "✨ Just landed",
+    title: "New arrivals.",
+    highlight: "Fresh stock weekly.",
+    copy: "Latest phones, UK used and accessories from verified Warri stores.",
+    action: "See new picks",
+    href: "/collections/new-arrivals",
+    image: "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=1400&q=80",
+    accent: "#34d399",
+  },
+  {
+    id: "premium",
+    eyebrow: "👑 Premium selection",
+    title: "Premium gadgets.",
+    highlight: "Trusted sellers.",
+    copy: "iPhones, Samsungs and laptops with clear condition and store support.",
+    action: "Browse premium",
+    href: "/products",
+    image: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=1400&q=80",
+    accent: "#a78bfa",
+  },
+  {
+    id: "prizes",
+    eyebrow: "🎁 Promo & prizes",
+    title: "Win more.",
+    highlight: "Shop & unlock offers.",
+    copy: "Promo prices, bundle savings and store rewards across the plaza.",
+    action: "Explore promos",
+    href: "/collections/deals",
+    image: "https://images.unsplash.com/photo-1593640408182-31c70c8268f5?auto=format&fit=crop&w=1400&q=80",
+    accent: "#fb7185",
+  },
 ];
 
 function HeroBanner() {
   const [slide, setSlide] = useState(0);
-  const current = heroSlides[slide] ?? {
-    title: "Shop the Stores.",
-    highlight: "All in One Place.",
-    copy: "Discover products from stores at Robinson Plaza, Warri.",
-    action: "Start Shopping",
-    target: "/products" as const,
+  const [animKey, setAnimKey] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setSlide((s) => (s + 1) % heroSlides.length);
+      setAnimKey((k) => k + 1);
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const go = (index: number) => {
+    setSlide(((index % heroSlides.length) + heroSlides.length) % heroSlides.length);
+    setAnimKey((k) => k + 1);
   };
+
+  const current = heroSlides[slide] ?? heroSlides[0];
+
   return (
-    <section aria-label="Robinson Plaza featured shopping" className="plaza-hero">
-      <img alt="Robinson Plaza shops and shopping bags" className="plaza-hero-image" fetchPriority="high" src={plazaHero} />
-      <div className="plaza-hero-overlay" />
-      <div className="plaza-hero-copy">
-        <p className="plaza-hero-eyebrow"><MapPin aria-hidden="true" /> Robinson Plaza · Warri</p>
-        <h1>{current.title}<span>{current.highlight}</span></h1>
+    <section aria-label="Featured promotions" className="plaza-hero plaza-hero-v3">
+      {heroSlides.map((item, index) => (
+        <img
+          key={item.id}
+          alt=""
+          aria-hidden={index !== slide}
+          className={`plaza-hero-image${index === slide ? " is-active" : ""}`}
+          src={item.image}
+          fetchPriority={index === 0 ? "high" : "low"}
+        />
+      ))}
+      <div className="plaza-hero-overlay plaza-hero-overlay-soft" />
+      <div className="plaza-hero-copy" key={animKey}>
+        <p className="plaza-hero-eyebrow">{current.eyebrow}</p>
+        <h1>
+          {current.title}
+          <span style={{ color: current.accent }}>{current.highlight}</span>
+        </h1>
         <p className="plaza-hero-description">{current.copy}</p>
-        {current.target === "/collections/$collection" ? (
-          <Link className="hero-action" params={{ collection: "new-arrivals" }} to={current.target}>{current.action}<ArrowRight aria-hidden="true" /></Link>
-        ) : (
-          <Link className="hero-action" to={current.target}>{current.action}<ArrowRight aria-hidden="true" /></Link>
-        )}
+        <Link className="hero-action" to={current.href as any}>
+          {current.action}
+          <ArrowRight aria-hidden="true" />
+        </Link>
       </div>
-      <div className="plaza-hero-controls">
-        <Button aria-label="Previous featured slide" onClick={() => setSlide((slide + heroSlides.length - 1) % heroSlides.length)} size="icon" variant="outline"><ChevronLeft /></Button>
-        <div className="hero-dots" aria-label={`Slide ${slide + 1} of ${heroSlides.length}`}>
-          {heroSlides.map((item, index) => <button key={item.action} aria-label={`Show slide ${index + 1}`} aria-current={index === slide} className={index === slide ? "hero-dot hero-dot-active" : "hero-dot"} onClick={() => setSlide(index)} type="button" />)}
-        </div>
-        <Button aria-label="Next featured slide" onClick={() => setSlide((slide + 1) % heroSlides.length)} size="icon" variant="outline"><ChevronRight /></Button>
+      <button
+        type="button"
+        className="hero-edge-btn hero-edge-left"
+        aria-label="Previous slide"
+        onClick={() => go(slide - 1)}
+      >
+        <ChevronLeft />
+      </button>
+      <button
+        type="button"
+        className="hero-edge-btn hero-edge-right"
+        aria-label="Next slide"
+        onClick={() => go(slide + 1)}
+      >
+        <ChevronRight />
+      </button>
+      <div className="hero-dots-center" aria-label={`Slide ${slide + 1} of ${heroSlides.length}`}>
+        {heroSlides.map((item, index) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-label={`Show slide ${index + 1}`}
+            aria-current={index === slide}
+            className={index === slide ? "hero-dot hero-dot-active" : "hero-dot"}
+            onClick={() => go(index)}
+          />
+        ))}
       </div>
     </section>
   );
 }
 
 function OfferBanner() {
-  const featured = products.find((product) => product.id === "jbl-live-660nc");
+  const featured = products.find((product) => product && product.image && (product.discount ?? 0) > 0) ?? products[0];
   return (
-    <Link className="offer-banner" params={{ collection: "deals" }} to="/collections/$collection">
+    <Link className="offer-banner offer-banner-v2" params={{ collection: "deals" }} to="/collections/$collection">
       <span className="offer-banner-copy">
-        <span className="offer-eyebrow">Limited-time picks</span>
-        <strong className="offer-title">Good finds.<br />Better prices.</strong>
-        <span className="offer-cta">Explore current deals <ArrowRight aria-hidden="true" /></span>
+        <span className="offer-eyebrow">🎁 Promo week · Warri</span>
+        <strong className="offer-title">New prizes.<br />Real savings.</strong>
+        <span className="offer-cta">Claim deals now <ArrowRight aria-hidden="true" /></span>
       </span>
-      {featured && <img alt="Headphones featured in current deals" className="offer-banner-image" loading="lazy" src={featured.image} />}
+      {featured && <img alt="" className="offer-banner-image" loading="lazy" src={featured.image} />}
     </Link>
   );
 }
@@ -574,11 +665,11 @@ export function HomePage() {
       <HeroBanner />
 
       <section className="home-quick-strip" aria-label="Quick links">
-        <Link className="quick-chip" to="/products"><Grid2X2 aria-hidden="true" /> All products</Link>
-        <Link className="quick-chip" params={{ collection: "deals" }} to="/collections/$collection"><Gift aria-hidden="true" /> Deals</Link>
-        <Link className="quick-chip" params={{ collection: "uk-used" }} to="/collections/$collection"><BadgeCheck aria-hidden="true" /> UK Used</Link>
-        <a className="quick-chip" href="/repairs"><Wrench aria-hidden="true" /> Repairs</a>
-        <Link className="quick-chip" to="/stores"><Store aria-hidden="true" /> Stores</Link>
+        <Link className="quick-chip quick-chip-soft" to="/products"><Grid2X2 aria-hidden="true" /> Browse all</Link>
+        <Link className="quick-chip quick-chip-soft" params={{ collection: "deals" }} to="/collections/$collection"><Gift aria-hidden="true" /> Hot deals</Link>
+        <Link className="quick-chip quick-chip-soft" params={{ collection: "uk-used" }} to="/collections/$collection"><BadgeCheck aria-hidden="true" /> UK used</Link>
+        <a className="quick-chip quick-chip-soft" href="/repairs"><Wrench aria-hidden="true" /> Fix device</a>
+        <Link className="quick-chip quick-chip-soft" to="/stores"><Store aria-hidden="true" /> Stores</Link>
       </section>
 
       <CategoryShortcuts />
@@ -1088,6 +1179,17 @@ function getProductSpecs(product: MarketplaceProduct) {
 
 export function ProductDetailPage({ productId }: { productId: string }) {
   const product = getProduct(productId);
+
+  useEffect(() => {
+    if (!product?.id || typeof window === "undefined") return;
+    try {
+      const key = "rp-recent-products";
+      const prev = JSON.parse(localStorage.getItem(key) || "[]") as string[];
+      const next = [product.id, ...prev.filter((id) => id !== product.id)].slice(0, 12);
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch { /* ignore */ }
+  }, [product?.id]);
+
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState(0);
@@ -1412,43 +1514,95 @@ export function CheckoutPage() {
 }
 
 export function CartPage() {
-  const { cart, setCartQuantity } = useMarketplace();
-  const items = Object.entries(cart).flatMap(([productId, quantity]) => {
-    const product = getProduct(productId);
-    return product ? [{ product, quantity }] : [];
-  });
-  const subtotal = items.reduce((total, item) => total + item.product.price * item.quantity, 0);
+  const { cart, cartCount, setCartQuantity, wishlist } = useMarketplace();
+  const lines = Object.entries(cart)
+    .map(([id, qty]) => {
+      const product = products.find((p) => p?.id === id);
+      return product ? { product, qty } : null;
+    })
+    .filter(Boolean) as { product: MarketplaceProduct; qty: number }[];
+
+  const total = lines.reduce((sum, line) => sum + line.product.price * line.qty, 0);
+
+  // Recently viewed (local) + budget picks for empty / continue shopping
+  const recentIds = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("rp-recent-products") || "[]") as string[];
+    } catch {
+      return [] as string[];
+    }
+  })();
+  const recentProducts = recentIds
+    .map((id) => products.find((p) => p?.id === id))
+    .filter((p): p is MarketplaceProduct => Boolean(p))
+    .slice(0, 8);
+  const cheapPicks = [...products]
+    .filter((p): p is MarketplaceProduct => Boolean(p?.id && p.price))
+    .sort((a, b) => a.price - b.price)
+    .slice(0, 8);
+  const suggest = (recentProducts.length >= 4 ? recentProducts : [...recentProducts, ...cheapPicks]).slice(0, 8);
+
   return (
     <div className="cart-page">
-      <div className="page-intro"><div><p className="eyebrow">Your shopping list</p><h1>Your Cart <span>({items.reduce((count, item) => count + item.quantity, 0)} items)</span></h1><p>Review the products you have added from plaza stores.</p></div><ShoppingCart aria-hidden="true" className="page-intro-icon" /></div>
-      {items.length === 0 ? (
-        <div className="empty-results"><ShoppingCart aria-hidden="true" /><h2>Your cart is empty</h2><p>Explore the plaza catalogue and add something you like.</p><Link to="/products">Browse products <ArrowRight aria-hidden="true" /></Link></div>
+      <div className="cart-page-head">
+        <h1>Cart</h1>
+        <p className="cart-count-pill">{cartCount} {cartCount === 1 ? "item" : "items"}</p>
+      </div>
+
+      {lines.length === 0 ? (
+        <div className="cart-empty-panel">
+          <div className="cart-empty-icon"><ShoppingCart aria-hidden="true" /></div>
+          <h2>Your cart is empty</h2>
+          <p>Add phones, laptops and gadgets from Robinson Plaza stores — or grab a budget pick below.</p>
+          <div className="cart-empty-actions">
+            <Link className="hero-action" to="/products">Start shopping <ArrowRight aria-hidden="true" /></Link>
+            <Link className="cart-secondary-link" params={{ collection: "deals" }} to="/collections/$collection">View deals</Link>
+          </div>
+        </div>
       ) : (
         <div className="cart-layout">
-          <div className="cart-items">
-            {items.map(({ product, quantity }) => (
-              <article className="cart-item" key={product.id}>
-                <Link className="cart-item-image" params={{ productId: product.id }} to="/product/$productId"><img alt={product.name} src={product.image} /></Link>
-                <div className="cart-item-info"><Link params={{ productId: product.id }} to="/product/$productId">{product.name}</Link><span>{getStore(product.storeId)?.name}</span><strong>{formatNaira(product.price)}</strong></div>
-                <div className="cart-item-quantity"><Button aria-label={`Decrease ${product.name} quantity`} onClick={() => setCartQuantity(product.id, quantity - 1)} size="icon" variant="outline"><Minus /></Button><span>{quantity}</span><Button aria-label={`Increase ${product.name} quantity`} onClick={() => setCartQuantity(product.id, quantity + 1)} size="icon" variant="outline"><Plus /></Button></div>
-                <Button aria-label={`Remove ${product.name} from cart`} className="remove-cart-item" onClick={() => setCartQuantity(product.id, 0)} size="icon" title="Remove item" variant="ghost"><Trash2 /></Button>
+          <div className="cart-lines">
+            {lines.map(({ product, qty }) => (
+              <article key={product.id} className="cart-line">
+                <Link params={{ productId: product.id }} to="/product/$productId" className="cart-line-media">
+                  <img alt={product.name} src={product.image} />
+                </Link>
+                <div className="cart-line-body">
+                  <Link params={{ productId: product.id }} to="/product/$productId"><strong>{product.name}</strong></Link>
+                  <p className="cart-line-price">₦{product.price.toLocaleString()}</p>
+                  <div className="cart-qty-row">
+                    <button type="button" onClick={() => setCartQuantity(product.id, qty - 1)} aria-label="Decrease">−</button>
+                    <span>{qty}</span>
+                    <button type="button" onClick={() => setCartQuantity(product.id, qty + 1)} aria-label="Increase">+</button>
+                  </div>
+                </div>
               </article>
             ))}
           </div>
           <aside className="cart-summary">
-            <h2>Order Summary</h2>
-            <div className="cart-summary-row"><span>Items ({items.length})</span><strong>{formatNaira(subtotal)}</strong></div>
-            <div className="cart-summary-row"><span>Delivery estimate</span><strong>At plaza</strong></div>
-            <div className="cart-summary-total"><span>Subtotal</span><strong>{formatNaira(subtotal)}</strong></div>
-            <p className="cart-summary-note"><ShieldCheck aria-hidden="true" /> Checkout is not active in this Phase 1 storefront. Your cart is a local browsing preview.</p>
-            <Link className="cart-checkout-btn" to="/products">Continue shopping <ArrowRight aria-hidden="true" /></Link>
-            <Link className="continue-shopping" to="/stores">Browse stores</Link>
+            <h2>Summary</h2>
+            <p><span>Items</span><strong>{cartCount}</strong></p>
+            <p><span>Estimated total</span><strong>₦{total.toLocaleString()}</strong></p>
+            <Link className="hero-action cart-checkout-btn" to="/checkout">Checkout <ArrowRight aria-hidden="true" /></Link>
           </aside>
         </div>
       )}
+
+      <section className="cart-suggest-section">
+        <SectionHeading
+          title={recentProducts.length ? "Recently viewed" : "Budget picks for you"}
+          link={<Link to="/products">See more <ArrowRight aria-hidden="true" /></Link>}
+        />
+        <div className="product-grid product-grid-tight">
+          {suggest.map((product) => (
+            <ProductCard key={product.id} product={product} compact />
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
+
 
 export function CollectionPage({ collection }: { collection: string }) {
   const settings: Record<string, { title: string; description: string; matches: (product: MarketplaceProduct) => boolean; sort?: "views" }> = {
