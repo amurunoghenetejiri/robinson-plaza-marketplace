@@ -1403,56 +1403,183 @@ export function ProductDetailPage({ productId }: { productId: string }) {
 
 export function AccountPage() {
   const { wishlist, cartCount } = useMarketplace();
-  const savedProducts = wishlist.map((productId) => getProduct(productId)).filter((product): product is MarketplaceProduct => product !== undefined);
+  const [section, setSection] = useState<"dashboard" | "orders" | "wishlist" | "reviews" | "bookings" | "products" | "settings" | "help">("dashboard");
+  const demoName = "David Tech";
+  const demoEmail = "davidtech@gmail.com";
+
+  const demoOrders = [
+    { id: "RP-1042", name: "iPhone 15", price: 650000, status: "Delivered", image: products.find(p => p?.name?.includes("iPhone"))?.image },
+    { id: "RP-1038", name: "Samsung Galaxy S24", price: 680000, status: "Processing", image: products.find(p => p?.name?.toLowerCase().includes("samsung"))?.image },
+    { id: "RP-1021", name: "AirPods Pro", price: 185000, status: "Shipped", image: products.find(p => p?.name?.toLowerCase().includes("airpod"))?.image },
+  ];
+
+  const navItems: { id: typeof section; label: string; icon: LucideIcon }[] = [
+    { id: "dashboard", label: "Account Dashboard", icon: House },
+    { id: "orders", label: "My Orders", icon: ShoppingBag },
+    { id: "wishlist", label: "My Wishlist", icon: Heart },
+    { id: "reviews", label: "My Reviews", icon: Star },
+    { id: "bookings", label: "My Bookings", icon: Clock3 },
+    { id: "products", label: "My Products", icon: Grid2X2 },
+    { id: "settings", label: "Settings", icon: User },
+    { id: "help", label: "Help & Support", icon: CircleHelp },
+  ];
+
   return (
-    <div className="account-page listing-page">
-      <div className="page-intro account-intro">
-        <div>
-          <p className="eyebrow">Your Robinson Plaza account</p>
-          <h1>Account</h1>
-          <p>Wishlist, saved items and quick links for your shopping on the plaza.</p>
+    <div className="account-shell">
+      <aside className="account-sidebar">
+        <div className="account-sidebar-profile">
+          <div className="account-avatar" aria-hidden="true">{demoName.slice(0, 1)}</div>
+          <div>
+            <strong>{demoName}</strong>
+            <span className="account-verified">Verified Seller</span>
+            <small>{demoEmail}</small>
+          </div>
         </div>
-        <User aria-hidden="true" className="page-intro-icon" />
+        <nav className="account-side-nav">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button key={item.id} type="button" className={section === item.id ? "is-active" : ""} onClick={() => setSection(item.id)}>
+                <Icon aria-hidden="true" /> {item.label}
+              </button>
+            );
+          })}
+          <Link className="account-logout-link" to="/login"><X aria-hidden="true" /> Logout</Link>
+        </nav>
+      </aside>
+
+      <div className="account-main">
+        {section === "dashboard" && (
+          <>
+            <section className="account-welcome-banner">
+              <div>
+                <h1>Welcome back, {demoName} 👋</h1>
+                <p>Manage your orders, wishlist and more from your Robinson Plaza account.</p>
+                <button type="button" className="account-view-profile" onClick={() => setSection("settings")}>View Profile →</button>
+              </div>
+            </section>
+
+            <div className="account-stat-grid">
+              <div className="account-stat-card"><span className="stat-ico cart">🛒</span><div><small>Total Orders</small><strong>27</strong></div></div>
+              <div className="account-stat-card"><span className="stat-ico wish">💚</span><div><small>Wishlist Items</small><strong>{wishlist.length || 9}</strong></div></div>
+              <div className="account-stat-card"><span className="stat-ico rate">⭐</span><div><small>Your Rating</small><strong>4.8</strong></div></div>
+              <div className="account-stat-card"><span className="stat-ico spend">💳</span><div><small>Total Spent</small><strong>₦285,600</strong></div></div>
+            </div>
+
+            <div className="account-two-col">
+              <section className="account-panel">
+                <h2>Quick Access</h2>
+                <div className="account-quick-grid">
+                  <button type="button" onClick={() => setSection("orders")}><ShoppingBag /> Your Orders<small>Track & manage</small></button>
+                  <button type="button" onClick={() => setSection("wishlist")}><Heart /> Your Wishlist<small>Save for later</small></button>
+                  <button type="button" onClick={() => setSection("bookings")}><Clock3 /> Your Bookings<small>View bookings</small></button>
+                  <button type="button" onClick={() => setSection("settings")}><User /> Settings<small>Update account</small></button>
+                </div>
+              </section>
+              <section className="account-panel">
+                <div className="account-panel-head">
+                  <h2>Recent Orders</h2>
+                  <button type="button" className="text-link" onClick={() => setSection("orders")}>View all →</button>
+                </div>
+                <ul className="account-order-list">
+                  {demoOrders.map((o) => (
+                    <li key={o.id}>
+                      {o.image ? <img src={o.image} alt="" /> : <span className="order-ph" />}
+                      <div>
+                        <strong>{o.name}</strong>
+                        <small>₦{o.price.toLocaleString()}</small>
+                      </div>
+                      <span className={`order-badge status-${o.status.toLowerCase()}`}>{o.status}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </div>
+          </>
+        )}
+
+        {section === "orders" && (
+          <section className="account-panel account-orders-panel">
+            <h1>My Orders</h1>
+            <p className="account-lead">Track processing, shipped and delivered purchases.</p>
+            <div className="order-status-tabs">
+              {["All", "Processing", "Shipped", "Delivered"].map((s) => (
+                <span key={s} className="order-tab">{s}</span>
+              ))}
+            </div>
+            <ul className="account-order-list account-order-list-lg">
+              {demoOrders.map((o) => (
+                <li key={o.id}>
+                  {o.image ? <img src={o.image} alt="" /> : <span className="order-ph" />}
+                  <div>
+                    <strong>{o.name}</strong>
+                    <small>Order {o.id} · ₦{o.price.toLocaleString()}</small>
+                    <div className="order-progress">
+                      <span className={["Processing","Shipped","Delivered"].includes(o.status) ? "done" : ""}>Listed</span>
+                      <span className={["Processing","Shipped","Delivered"].includes(o.status) ? "done" : ""}>Processing</span>
+                      <span className={["Shipped","Delivered"].includes(o.status) ? "done" : ""}>Shipped</span>
+                      <span className={o.status === "Delivered" ? "done" : ""}>Delivered</span>
+                    </div>
+                  </div>
+                  <span className={`order-badge status-${o.status.toLowerCase()}`}>{o.status}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {section === "wishlist" && (
+          <section className="account-panel">
+            <h1>My Wishlist</h1>
+            <ProductGrid emptyText="Your wishlist is empty." items={wishlist.map((id) => getProduct(id)).filter((p): p is MarketplaceProduct => Boolean(p))} />
+          </section>
+        )}
+
+        {section === "settings" && (
+          <section className="account-panel account-settings-panel">
+            <h1>Settings</h1>
+            <p className="account-lead">Update your profile and preferences.</p>
+            <form className="account-settings-form" onSubmit={(e) => e.preventDefault()}>
+              <label>Full name<input defaultValue={demoName} /></label>
+              <label>Email<input type="email" defaultValue={demoEmail} /></label>
+              <label>Phone<input placeholder="+234..." /></label>
+              <label>Location<input defaultValue="Warri, Delta State" /></label>
+              <button type="submit" className="auth-submit">Save changes</button>
+            </form>
+          </section>
+        )}
+
+        {section === "bookings" && (
+          <section className="account-panel">
+            <h1>My Bookings</h1>
+            <p className="account-lead">Repair and service bookings appear here.</p>
+            <Link className="hero-action" to="/bookings">Open bookings <ArrowRight /></Link>
+          </section>
+        )}
+
+        {section === "reviews" && (
+          <section className="account-panel">
+            <h1>My Reviews</h1>
+            <p className="account-lead">Reviews you leave on products will show here.</p>
+          </section>
+        )}
+
+        {section === "products" && (
+          <section className="account-panel">
+            <h1>My Products</h1>
+            <p className="account-lead">Store owners manage listings from the seller dashboard.</p>
+            <Link className="hero-action" to="/seller/fashion-world">Open seller dashboard <ArrowRight /></Link>
+          </section>
+        )}
+
+        {section === "help" && (
+          <section className="account-panel">
+            <h1>Help & Support</h1>
+            <Link to="/help">Help centre</Link>
+            <Link to="/contact">Contact</Link>
+          </section>
+        )}
       </div>
-
-      <section className="account-auth-card">
-        <div>
-          <h2>Sign in to continue</h2>
-          <p>Log in to sync wishlist, orders and store owner tools across devices.</p>
-        </div>
-        <div className="account-auth-actions">
-          <Link className="account-login-btn" to="/login">Log in</Link>
-          <Link className="account-signup-btn" to="/signup">Sign up</Link>
-        </div>
-        <p className="account-auth-note">Store owners can open their dashboard after login from Account → Seller tools.</p>
-      </section>
-
-      <div className="account-stats">
-        <div className="account-stat"><strong>{wishlist.length}</strong><span>Wishlist items</span></div>
-        <div className="account-stat"><strong>{cartCount}</strong><span>In cart</span></div>
-        <div className="account-stat"><strong>Guest</strong><span>Browse mode</span></div>
-      </div>
-
-      <section className="account-section">
-        <SectionHeading title="Your wishlist" link={<Link to="/wishlist">Open wishlist <ArrowRight aria-hidden="true" /></Link>} />
-        <ProductGrid emptyText="Your wishlist is empty. Tap the heart on any product to save it here." items={savedProducts.slice(0, 8)} />
-      </section>
-
-      <section className="account-section account-links">
-        <h2>Quick links</h2>
-        <div className="account-link-grid">
-          <Link to="/wishlist"><Heart aria-hidden="true" /> Wishlist</Link>
-          <Link to="/cart"><ShoppingCart aria-hidden="true" /> Cart</Link>
-          <Link to="/products"><Search aria-hidden="true" /> Browse products</Link>
-          <Link to="/stores"><Store aria-hidden="true" /> Stores</Link>
-          <Link to="/repairs"><Wrench aria-hidden="true" /> Repairs</Link>
-          <Link to="/bookings"><Clock3 aria-hidden="true" /> My bookings</Link>
-          <Link to="/help"><CircleHelp aria-hidden="true" /> Help centre</Link>
-          <Link to="/login"><User aria-hidden="true" /> Log in / Sign up</Link>
-          <Link to="/seller/fashion-world"><Store aria-hidden="true" /> Seller demo (Fashion World)</Link>
-          <span className="is-disabled account-link-disabled"><BadgeCheck aria-hidden="true" /> Orders (coming soon)</span>
-        </div>
-      </section>
     </div>
   );
 }
@@ -1663,101 +1790,101 @@ export function InformationPage({ kind }: { kind: "about" | "help" | "contact" |
 
 
 export function LoginPage() {
-  const navigate = useNavigate();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [role, setRole] = useState<"customer" | "seller">("customer");
-
-  return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <MarketplaceLogo />
-        <h1>Log in</h1>
-        <p>Welcome back to Robinson Plaza.</p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (role === "seller") {
-              navigate({ to: "/seller/$slug", params: { slug: "fashion-world" } });
-            } else {
-              navigate({ to: "/account" });
-            }
-          }}
-        >
-          <label>
-            Email
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" />
-          </label>
-          <label>
-            Password
-            <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
-          </label>
-          <label>
-            I am a
-            <select value={role} onChange={(e) => setRole(e.target.value as "customer" | "seller")}>
-              <option value="customer">Customer</option>
-              <option value="seller">Store owner</option>
-            </select>
-          </label>
-          <button className="auth-submit" type="submit">Log in</button>
-        </form>
-        <p className="auth-switch">
-          New here? <Link to="/signup">Create an account</Link>
-        </p>
-        <p className="auth-note">Demo login: any email/password works until Supabase auth is connected.</p>
-      </div>
-    </div>
-  );
+  return <AuthExperience initialTab="login" />;
 }
 
 export function SignupPage() {
+  return <AuthExperience initialTab="signup" />;
+}
+
+function AuthExperience({ initialTab }: { initialTab: "login" | "signup" }) {
   const navigate = useNavigate();
-  const [name, setName] = useState("");
+  const [tab, setTab] = useState<"login" | "signup">(initialTab);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [showPw, setShowPw] = useState(false);
+  const [remember, setRemember] = useState(true);
   const [role, setRole] = useState<"customer" | "seller">("customer");
 
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (role === "seller") {
+      navigate({ to: "/seller/$slug", params: { slug: "fashion-world" } });
+    } else {
+      navigate({ to: "/account" });
+    }
+  };
+
   return (
-    <div className="auth-page">
-      <div className="auth-card">
+    <div className="auth-split">
+      <aside className="auth-split-brand">
         <MarketplaceLogo />
-        <h1>Sign up</h1>
-        <p>Join Robinson Plaza shoppers and store owners.</p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (role === "seller") {
-              navigate({ to: "/seller/$slug", params: { slug: "fashion-world" } });
-            } else {
-              navigate({ to: "/account" });
-            }
-          }}
-        >
-          <label>
-            Full name
-            <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
-          </label>
-          <label>
-            Email
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" />
-          </label>
-          <label>
-            Password
-            <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Create a password" />
-          </label>
-          <label>
-            Account type
-            <select value={role} onChange={(e) => setRole(e.target.value as "customer" | "seller")}>
-              <option value="customer">Customer</option>
-              <option value="seller">Store owner</option>
-            </select>
-          </label>
-          <button className="auth-submit" type="submit">Create account</button>
-        </form>
-        <p className="auth-switch">
-          Already have an account? <Link to="/login">Log in</Link>
-        </p>
+        <h1>Join Robinson Plaza Today!</h1>
+        <p>Get access to amazing deals, manage your orders and grow your business.</p>
+        <ul>
+          <li>Track your orders easily</li>
+          <li>Save your favorite items</li>
+          <li>Get exclusive deals</li>
+        </ul>
+      </aside>
+      <div className="auth-split-panel">
+        <div className="auth-tabs">
+          <button type="button" className={tab === "login" ? "is-active" : ""} onClick={() => setTab("login")}>Login</button>
+          <button type="button" className={tab === "signup" ? "is-active" : ""} onClick={() => setTab("signup")}>Sign Up</button>
+        </div>
+        <div className="auth-split-card">
+          <h2>{tab === "login" ? "Welcome Back 👋" : "Create Account ✨"}</h2>
+          <p>{tab === "login" ? "Sign in to your account" : "Join shoppers and store owners at the plaza"}</p>
+          <form onSubmit={submit} className="auth-split-form">
+            {tab === "signup" && (
+              <label className="auth-field">
+                <span>Full Name</span>
+                <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
+              </label>
+            )}
+            <label className="auth-field">
+              <span>Email Address</span>
+              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" />
+            </label>
+            <label className="auth-field">
+              <span>Password</span>
+              <div className="auth-pw-wrap">
+                <input type={showPw ? "text" : "password"} required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
+                <button type="button" onClick={() => setShowPw((v) => !v)} aria-label="Toggle password">{showPw ? "Hide" : "Show"}</button>
+              </div>
+            </label>
+            <label className="auth-field">
+              <span>I am a</span>
+              <select value={role} onChange={(e) => setRole(e.target.value as "customer" | "seller")}>
+                <option value="customer">Customer</option>
+                <option value="seller">Store owner</option>
+              </select>
+            </label>
+            {tab === "login" && (
+              <div className="auth-row-between">
+                <label className="auth-check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Remember me</label>
+                <Link to="/help" className="auth-forgot">Forgot Password?</Link>
+              </div>
+            )}
+            <button className="auth-submit-green" type="submit">{tab === "login" ? "Sign In →" : "Create Account →"}</button>
+          </form>
+          <div className="auth-or"><span>or continue with</span></div>
+          <div className="auth-social-row">
+            <button type="button" className="auth-social">Google</button>
+            <button type="button" className="auth-social">Facebook</button>
+            <button type="button" className="auth-social">Apple</button>
+          </div>
+          <p className="auth-switch">
+            {tab === "login" ? (
+              <>Don't have an account? <button type="button" onClick={() => setTab("signup")}>Create Account</button></>
+            ) : (
+              <>Already have an account? <button type="button" onClick={() => setTab("login")}>Sign In</button></>
+            )}
+          </p>
+        </div>
       </div>
     </div>
   );
 }
+
