@@ -167,7 +167,7 @@ export function SellerDashboardPage({ storeSlug }: { storeSlug: string }) {
                 ? "Store Dashboard"
                 : NAV.find((n) => n.id === section)?.label ?? "Dashboard"}
             </h1>
-            <p>Here’s what’s happening with your store today.</p>
+            <p className="seller-topbar-sub">Store overview for today</p>
           </div>
           <div className="seller-topbar-actions">
             <Link className="seller-view-store" params={{ slug: store.slug }} to="/store/$slug">
@@ -759,30 +759,32 @@ function OrdersPanel({ orders }: { orders: ReturnType<typeof getSellerOrders> })
       </div>
       <div className="seller-order-list">
         {filtered.map((order) => (
-          <article className="seller-order-row" key={order.id}>
+          <article className="seller-order-row seller-order-row-v2" key={order.id}>
             <img alt="" src={order.productImage} />
             <div className="seller-order-meta">
-              <strong>{order.productName}</strong>
-              <span>{order.id} · {order.customer}</span>
-              <span>{order.date}</span>
+              <div className="seller-order-meta-top">
+                <strong>{order.productName}</strong>
+                <strong className="seller-order-amount">{formatNaira(order.amount)}</strong>
+              </div>
+              <span className="seller-order-line">{order.id} · {order.customer}</span>
+              <span className="seller-order-line">{order.date}</span>
+              <span className={`seller-order-status is-${order.status}`}>{statusLabel(order.status)}</span>
             </div>
-            <strong className="seller-order-amount">{formatNaira(order.amount)}</strong>
-            <span className={`seller-order-status is-${order.status}`}>{statusLabel(order.status)}</span>
             <div className="seller-order-actions">
               {order.status === "new" && (
                 <>
-                  <button type="button" onClick={() => advance(order.id, "processing")}>Accept</button>
+                  <button type="button" className="is-primary" onClick={() => advance(order.id, "processing")}>Accept</button>
                   <button type="button" onClick={() => advance(order.id, "cancelled")}>Reject</button>
                 </>
               )}
               {order.status === "processing" && (
-                <button type="button" onClick={() => advance(order.id, "ready")}>Ready for pickup</button>
+                <button type="button" className="is-primary" onClick={() => advance(order.id, "ready")}>Ready for pickup</button>
               )}
               {order.status === "ready" && (
-                <button type="button" onClick={() => advance(order.id, "shipped")}>Mark shipped</button>
+                <button type="button" className="is-primary" onClick={() => advance(order.id, "shipped")}>Mark shipped</button>
               )}
               {order.status === "shipped" && (
-                <button type="button" onClick={() => advance(order.id, "delivered")}>Mark delivered</button>
+                <button type="button" className="is-primary" onClick={() => advance(order.id, "delivered")}>Mark delivered</button>
               )}
             </div>
           </article>
