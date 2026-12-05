@@ -86,6 +86,7 @@ export function mapDbProduct(row: DbProductRow, shopSlugFallback?: string): Mark
     : row.image_url
       ? [row.image_url]
       : [];
+  const disc = discountFromPrices(price, oldPrice);
 
   return {
     id: row.id,
@@ -93,8 +94,8 @@ export function mapDbProduct(row: DbProductRow, shopSlugFallback?: string): Mark
     brand: row.brand || "Generic",
     category: (row.category || "phones").toLowerCase(),
     price,
-    oldPrice,
-    discount: discountFromPrices(price, oldPrice),
+    ...(oldPrice != null ? { oldPrice } : {}),
+    ...(disc != null ? { discount: disc } : {}),
     negotiable: Boolean(row.negotiable),
     rating: Number(row.rating ?? 4.8),
     reviews: Number(row.reviews ?? 0),
@@ -105,13 +106,13 @@ export function mapDbProduct(row: DbProductRow, shopSlugFallback?: string): Mark
     newlyAdded: true,
     bestSeller: Boolean(row.is_featured),
     views: Number(row.views ?? 0),
-    video: row.video_url || undefined,
+    ...(row.video_url ? { video: row.video_url } : {}),
     stock: Number(row.stock ?? 0),
     tags: row.tags || [],
     specs: (row.specs as Record<string, string>) || {},
-    warranty: row.warranty || undefined,
-    description: row.description || undefined,
-    shopSlug: shopSlugFallback,
+    ...(row.warranty ? { warranty: row.warranty } : {}),
+    ...(row.description ? { description: row.description } : {}),
+    ...(shopSlugFallback ? { shopSlug: shopSlugFallback } : {}),
   };
 }
 
