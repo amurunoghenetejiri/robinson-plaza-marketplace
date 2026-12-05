@@ -142,17 +142,10 @@ export function SellerDashboardPage({ storeSlug }: { storeSlug: string }) {
     };
   }, [store, refreshKey]);
 
-  if (!store) {
-    return (
-      <div className="seller-shell seller-empty">
-        <h1>Store not found</h1>
-        <p>This seller dashboard link is not valid.</p>
-        <Link to="/stores">Back to stores</Link>
-      </div>
-    );
-  }
-
   const stats = useMemo(() => {
+    if (!store) {
+      return { totalProducts: 0, totalOrders: 0, totalSales: 0, rating: 0, reviews: 0 };
+    }
     const base = getSellerStats(store);
     const totalSales = orders
       .filter((o) => o.status !== "cancelled")
@@ -165,6 +158,16 @@ export function SellerDashboardPage({ storeSlug }: { storeSlug: string }) {
       reviews: store.reviews,
     };
   }, [store, products, orders]);
+
+  if (!store) {
+    return (
+      <div className="seller-shell seller-empty">
+        <h1>Store not found</h1>
+        <p>This seller dashboard link is not valid.</p>
+        <Link to="/stores">Back to stores</Link>
+      </div>
+    );
+  }
 
   const go = (id: SellerSection) => {
     setSection(id);
