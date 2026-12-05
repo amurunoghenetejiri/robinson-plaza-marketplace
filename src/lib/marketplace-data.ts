@@ -16941,7 +16941,9 @@ export function getStore(storeId: string): MarketplaceStore | undefined {
 }
 
 export function getProduct(productId: string): MarketplaceProduct | undefined {
-  return products.find((product) => product.id === productId);
+  const fromSeed = products.find((product) => product.id === productId);
+  if (fromSeed) return fromSeed;
+  return loadSellerExtras().find((product) => product.id === productId);
 }
 
 export function filterProducts(list: MarketplaceProduct[], filters: ProductFilters): MarketplaceProduct[] {
@@ -17012,8 +17014,40 @@ export function getStoreBySlug(slug: string): MarketplaceStore | undefined {
   return stores.find((store) => store.slug === slug);
 }
 
+const SELLER_PRODUCTS_KEY = "rp-seller-products-v1";
+
+function loadSellerExtras(): MarketplaceProduct[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(SELLER_PRODUCTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as MarketplaceProduct[];
+    return Array.isArray(parsed) ? parsed.filter((p) => p && p.id && p.name) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Seed products + seller-published products from localStorage (live after Add Product). */
 export function getStoreProducts(storeId: string): MarketplaceProduct[] {
-  return (products ?? []).filter((product) => product && product.storeId === storeId);
+  const base = (products ?? []).filter((product) => product && product.storeId === storeId);
+  const extra = loadSellerExtras().filter((p) => p.storeId === storeId);
+  if (extra.length === 0) return base;
+  const map = new Map<string, MarketplaceProduct>();
+  for (const p of base) map.set(p.id, p);
+  for (const p of extra) map.set(p.id, p);
+  return Array.from(map.values());
+}
+
+/** All catalogue products including seller extras (for homepage / search). */
+export function getAllCatalogueProducts(): MarketplaceProduct[] {
+  const base = products ?? [];
+  const extra = loadSellerExtras();
+  if (extra.length === 0) return base;
+  const map = new Map<string, MarketplaceProduct>();
+  for (const p of base) if (p?.id) map.set(p.id, p);
+  for (const p of extra) if (p?.id) map.set(p.id, p);
+  return Array.from(map.values());
 }
 
 export function getCategoryLabel(slug: string): string {
