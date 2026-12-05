@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccountRouteImport } from './routes/account'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BookingsRouteImport } from './routes/bookings'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as CheckoutRouteImport } from './routes/checkout'
@@ -20,11 +21,14 @@ import { Route as DeliveryRouteImport } from './routes/delivery'
 import { Route as ElectronicsRouteImport } from './routes/electronics'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as HelpRouteImport } from './routes/help'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as OwnerRouteImport } from './routes/owner'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProductsRouteImport } from './routes/products'
 import { Route as RepairsRouteImport } from './routes/repairs'
 import { Route as ReturnsRouteImport } from './routes/returns'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as SignupRouteImport } from './routes/signup'
 import { Route as StoresRouteImport } from './routes/stores'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WishlistRouteImport } from './routes/wishlist'
@@ -38,10 +42,6 @@ import { Route as RepairsOnboardRouteImport } from './routes/repairs.onboard'
 import { Route as SellerSlugRouteImport } from './routes/seller.$slug'
 import { Route as StoreSlugRouteImport } from './routes/store.$slug'
 import { Route as RepairsTrackIdRouteImport } from './routes/repairs.track.$id'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as SignupRouteImport } from './routes/signup'
-import { Route as AdminRouteImport } from './routes/admin'
-import { Route as OwnerRouteImport } from './routes/owner'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -56,6 +56,11 @@ const AboutRoute = AboutRouteImport.update({
 const AccountRoute = AccountRouteImport.update({
   id: '/account',
   path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BookingsRoute = BookingsRouteImport.update({
@@ -98,6 +103,16 @@ const HelpRoute = HelpRouteImport.update({
   path: '/help',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerRoute = OwnerRouteImport.update({
+  id: '/owner',
+  path: '/owner',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -123,6 +138,11 @@ const SearchRoute = SearchRouteImport.update({
   path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StoresRoute = StoresRouteImport.update({
   id: '/stores',
   path: '/stores',
@@ -136,26 +156,6 @@ const TermsRoute = TermsRouteImport.update({
 const WishlistRoute = WishlistRouteImport.update({
   id: '/wishlist',
   path: '/wishlist',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SignupRoute = SignupRouteImport.update({
-  id: '/signup',
-  path: '/signup',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OwnerRoute = OwnerRouteImport.update({
-  id: '/owner',
-  path: '/owner',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CategoryCategoryRoute = CategoryCategoryRouteImport.update({
@@ -210,10 +210,10 @@ const RepairsTrackIdRoute = RepairsTrackIdRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/owner': typeof OwnerRoute
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
+  '/admin': typeof AdminRoute
   '/bookings': typeof BookingsRoute
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
@@ -222,11 +222,14 @@ export interface FileRoutesByFullPath {
   '/electronics': typeof ElectronicsRoute
   '/faq': typeof FaqRoute
   '/help': typeof HelpRoute
+  '/login': typeof LoginRoute
+  '/owner': typeof OwnerRoute
   '/privacy': typeof PrivacyRoute
   '/products': typeof ProductsRoute
   '/repairs': typeof RepairsRouteWithChildren
   '/returns': typeof ReturnsRoute
   '/search': typeof SearchRoute
+  '/signup': typeof SignupRoute
   '/stores': typeof StoresRoute
   '/terms': typeof TermsRoute
   '/wishlist': typeof WishlistRoute
@@ -240,15 +243,12 @@ export interface FileRoutesByFullPath {
   '/seller/$slug': typeof SellerSlugRoute
   '/store/$slug': typeof StoreSlugRoute
   '/repairs/track/$id': typeof RepairsTrackIdRoute
-  '/login': typeof LoginRoute
-  '/signup': typeof SignupRoute
-  '/admin': typeof AdminRoute
-
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
+  '/admin': typeof AdminRoute
   '/bookings': typeof BookingsRoute
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
@@ -257,11 +257,14 @@ export interface FileRoutesByTo {
   '/electronics': typeof ElectronicsRoute
   '/faq': typeof FaqRoute
   '/help': typeof HelpRoute
+  '/login': typeof LoginRoute
+  '/owner': typeof OwnerRoute
   '/privacy': typeof PrivacyRoute
   '/products': typeof ProductsRoute
   '/repairs': typeof RepairsRouteWithChildren
   '/returns': typeof ReturnsRoute
   '/search': typeof SearchRoute
+  '/signup': typeof SignupRoute
   '/stores': typeof StoresRoute
   '/terms': typeof TermsRoute
   '/wishlist': typeof WishlistRoute
@@ -275,16 +278,13 @@ export interface FileRoutesByTo {
   '/seller/$slug': typeof SellerSlugRoute
   '/store/$slug': typeof StoreSlugRoute
   '/repairs/track/$id': typeof RepairsTrackIdRoute
-  '/login': typeof LoginRoute
-  '/signup': typeof SignupRoute
-  '/admin': typeof AdminRoute
-
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
+  '/admin': typeof AdminRoute
   '/bookings': typeof BookingsRoute
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
@@ -293,11 +293,14 @@ export interface FileRoutesById {
   '/electronics': typeof ElectronicsRoute
   '/faq': typeof FaqRoute
   '/help': typeof HelpRoute
+  '/login': typeof LoginRoute
+  '/owner': typeof OwnerRoute
   '/privacy': typeof PrivacyRoute
   '/products': typeof ProductsRoute
   '/repairs': typeof RepairsRouteWithChildren
   '/returns': typeof ReturnsRoute
   '/search': typeof SearchRoute
+  '/signup': typeof SignupRoute
   '/stores': typeof StoresRoute
   '/terms': typeof TermsRoute
   '/wishlist': typeof WishlistRoute
@@ -311,10 +314,6 @@ export interface FileRoutesById {
   '/seller/$slug': typeof SellerSlugRoute
   '/store/$slug': typeof StoreSlugRoute
   '/repairs/track/$id': typeof RepairsTrackIdRoute
-  '/login': typeof LoginRoute
-  '/signup': typeof SignupRoute
-  '/admin': typeof AdminRoute
-
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -322,6 +321,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/account'
+    | '/admin'
     | '/bookings'
     | '/cart'
     | '/checkout'
@@ -330,14 +330,17 @@ export interface FileRouteTypes {
     | '/electronics'
     | '/faq'
     | '/help'
+    | '/login'
+    | '/owner'
     | '/privacy'
     | '/products'
     | '/repairs'
     | '/returns'
     | '/search'
+    | '/signup'
     | '/stores'
     | '/terms'
-    | '/wishlist' | '/login' | '/signup' | '/admin' | '/owner'
+    | '/wishlist'
     | '/category/$category'
     | '/collections/$collection'
     | '/product/$productId'
@@ -353,6 +356,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/account'
+    | '/admin'
     | '/bookings'
     | '/cart'
     | '/checkout'
@@ -361,14 +365,17 @@ export interface FileRouteTypes {
     | '/electronics'
     | '/faq'
     | '/help'
+    | '/login'
+    | '/owner'
     | '/privacy'
     | '/products'
     | '/repairs'
     | '/returns'
     | '/search'
+    | '/signup'
     | '/stores'
     | '/terms'
-    | '/wishlist' | '/login' | '/signup' | '/admin' | '/owner'
+    | '/wishlist'
     | '/category/$category'
     | '/collections/$collection'
     | '/product/$productId'
@@ -384,6 +391,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/account'
+    | '/admin'
     | '/bookings'
     | '/cart'
     | '/checkout'
@@ -392,14 +400,17 @@ export interface FileRouteTypes {
     | '/electronics'
     | '/faq'
     | '/help'
+    | '/login'
+    | '/owner'
     | '/privacy'
     | '/products'
     | '/repairs'
     | '/returns'
     | '/search'
+    | '/signup'
     | '/stores'
     | '/terms'
-    | '/wishlist' | '/login' | '/signup' | '/admin' | '/owner'
+    | '/wishlist'
     | '/category/$category'
     | '/collections/$collection'
     | '/product/$productId'
@@ -413,10 +424,10 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  OwnerRoute: typeof OwnerRoute
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   AccountRoute: typeof AccountRoute
+  AdminRoute: typeof AdminRoute
   BookingsRoute: typeof BookingsRoute
   CartRoute: typeof CartRoute
   CheckoutRoute: typeof CheckoutRoute
@@ -425,11 +436,14 @@ export interface RootRouteChildren {
   ElectronicsRoute: typeof ElectronicsRoute
   FaqRoute: typeof FaqRoute
   HelpRoute: typeof HelpRoute
+  LoginRoute: typeof LoginRoute
+  OwnerRoute: typeof OwnerRoute
   PrivacyRoute: typeof PrivacyRoute
   ProductsRoute: typeof ProductsRoute
   RepairsRoute: typeof RepairsRouteWithChildren
   ReturnsRoute: typeof ReturnsRoute
   SearchRoute: typeof SearchRoute
+  SignupRoute: typeof SignupRoute
   StoresRoute: typeof StoresRoute
   TermsRoute: typeof TermsRoute
   WishlistRoute: typeof WishlistRoute
@@ -438,10 +452,6 @@ export interface RootRouteChildren {
   ProductProductIdRoute: typeof ProductProductIdRoute
   SellerSlugRoute: typeof SellerSlugRoute
   StoreSlugRoute: typeof StoreSlugRoute
-  LoginRoute: typeof LoginRoute
-  SignupRoute: typeof SignupRoute
-  AdminRoute: typeof AdminRoute
-
 }
 
 declare module '@tanstack/react-router' {
@@ -465,6 +475,13 @@ declare module '@tanstack/react-router' {
       path: '/account'
       fullPath: '/account'
       preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/bookings': {
@@ -523,6 +540,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HelpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner': {
+      id: '/owner'
+      path: '/owner'
+      fullPath: '/owner'
+      preLoaderRoute: typeof OwnerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -558,6 +589,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/stores': {
       id: '/stores'
       path: '/stores'
@@ -577,34 +615,6 @@ declare module '@tanstack/react-router' {
       path: '/wishlist'
       fullPath: '/wishlist'
       preLoaderRoute: typeof WishlistRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/signup': {
-      id: '/signup'
-      path: '/signup'
-      fullPath: '/signup'
-      preLoaderRoute: typeof SignupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/owner': {
-      id: '/owner'
-      path: '/owner'
-      fullPath: '/owner'
-      preLoaderRoute: typeof OwnerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/category/$category': {
@@ -703,6 +713,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   AccountRoute: AccountRoute,
+  AdminRoute: AdminRoute,
   BookingsRoute: BookingsRoute,
   CartRoute: CartRoute,
   CheckoutRoute: CheckoutRoute,
@@ -711,18 +722,17 @@ const rootRouteChildren: RootRouteChildren = {
   ElectronicsRoute: ElectronicsRoute,
   FaqRoute: FaqRoute,
   HelpRoute: HelpRoute,
+  LoginRoute: LoginRoute,
+  OwnerRoute: OwnerRoute,
   PrivacyRoute: PrivacyRoute,
   ProductsRoute: ProductsRoute,
   RepairsRoute: RepairsRouteWithChildren,
   ReturnsRoute: ReturnsRoute,
   SearchRoute: SearchRoute,
+  SignupRoute: SignupRoute,
   StoresRoute: StoresRoute,
   TermsRoute: TermsRoute,
   WishlistRoute: WishlistRoute,
-  LoginRoute: LoginRoute,
-  SignupRoute: SignupRoute,
-  AdminRoute: AdminRoute,
-  OwnerRoute: OwnerRoute,
   CategoryCategoryRoute: CategoryCategoryRoute,
   CollectionsCollectionRoute: CollectionsCollectionRoute,
   ProductProductIdRoute: ProductProductIdRoute,

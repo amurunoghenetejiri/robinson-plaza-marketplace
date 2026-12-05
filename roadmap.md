@@ -2,6 +2,12 @@
 
 Phase 1 (done): Robinson Plaza marketplace shell, customer catalogue, discovery, stores and information pages.
 
+## Current request — Live seller workspace
+- [ ] Replace demo dashboard, product list, add-product flow, and store settings with owner-scoped Cloud data.
+- [ ] Secure shop/product/settings access and image uploads with authenticated ownership rules.
+- [ ] Refresh the seller interface in the Robinson Plaza brand and verify desktop/mobile product and settings flows.
+- [ ] Link an owner account to a store only after the user confirms the store and verifies the account.
+
 ## Current request — Cloud marketplace accounts, data and seller tools
 - [ ] Confirm Cloud is healthy and inspect existing tables, routes, auth UI and design tokens.
 - [ ] Add profile, protected role, store, product, seller application, customer order and order-item data with RLS.
