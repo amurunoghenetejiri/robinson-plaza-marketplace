@@ -44,7 +44,8 @@ import {
   getSellerStats,
   getSellerStore,
   saveSellerProduct,
-  type SellerOrderStatus,
+  type SellerOrderStatus,,
+  publishSellerProduct,
 } from "@/lib/seller-demo-data";
 import type { MarketplaceProduct } from "@/lib/marketplace-data";
 
@@ -558,8 +559,10 @@ function AddProductPanel({ storeId, storeName, onDone }: { storeId: string; stor
 
   const onFiles = (files: FileList | null) => {
     if (!files?.length) return;
+    const list = Array.from(files);
+    setImageFiles((prev) => [...prev, ...list]);
     Promise.all(
-      Array.from(files).map(
+      list.map(
         (file) =>
           new Promise<string>((resolve) => {
             const reader = new FileReader();
@@ -574,10 +577,13 @@ function AddProductPanel({ storeId, storeName, onDone }: { storeId: string; stor
     });
   };
 
-  const onSubmit = (e: FormEvent) => {
+  const [saving, setSaving] = useState(false);
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
+
+  const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const gallery = images.length ? images : image ? [image] : [];
-    if ((condition === "UK Used" || condition === "Secondhand") && gallery.length === 0) {
+    if ((condition === "UK Used" || condition === "Secondhand") && gallery.length === 0 && imageFiles.length === 0) {
       window.alert("UK Used and Secondhand products require at least one image.");
       return;
     }
@@ -586,7 +592,7 @@ function AddProductPanel({ storeId, storeName, onDone }: { storeId: string; stor
       return;
     }
     const stockNum = Math.max(0, Number(stock) || 0);
-    const product: MarketplaceProduct & { stock?: number; tags?: string[]; specs?: Record<string, string> } = {
+    const product: MarketplaceProduct & { stock?: number; tags?: string[]; specs?: Record<string, string>; description?: string } = {
       id: `seller-${storeId}-${Date.now()}`,
       name: name.trim(),
       brand: brand.trim() || storeName,
@@ -607,10 +613,31 @@ function AddProductPanel({ storeId, storeName, onDone }: { storeId: string; stor
       stock: stockNum,
       tags: tags.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean),
       specs: { colour, ...specs },
+      description: description.trim() || undefined,
     };
-    saveSellerProduct(product);
-    window.alert(`Product published. Stock set to ${stockNum}.`);
-    onDone();
+    setSaving(true);
+    try {
+      // Resolve store object for publish (slug-based seed store)
+      const { getSellerStore, publishSellerProduct } = await import("@/lib/seller-demo-data");
+      const store = getSellerStore(
+        // storeId may be id; try common slug patterns from URL is handled by parent
+        (typeof window !== "undefined" && window.location.pathname.split("/").filter(Boolean).pop()) || storeId,
+      );
+      if (store) {
+        await publishSellerProduct({ store, product, imageFiles });
+      } else {
+        saveSellerProduct(product);
+      }
+      window.alert(`Product published. Stock set to ${stockNum}. It will appear on your public storefront.`);
+      onDone();
+    } catch (err) {
+      console.error(err);
+      saveSellerProduct(product);
+      window.alert("Saved locally. Connect Supabase to sync live.");
+      onDone();
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -724,7 +751,7 @@ function AddProductPanel({ storeId, storeName, onDone }: { storeId: string; stor
           </label>
 
           <div className="seller-form-actions">
-            <button className="seller-primary-btn" type="submit">Publish Product →</button>
+            <button className="seller-primary-btn" type="submit" disabled={saving}>Publish Product →</button>
             <button className="seller-secondary-btn" type="button" onClick={onDone}>Cancel</button>
           </div>
         </div>
