@@ -178,22 +178,30 @@ export function SellerDashboardPage({ storeSlug }: { storeSlug: string }) {
   };
 
   const initials = store.initials || store.name.slice(0, 2).toUpperCase();
+  const storeLogo = (store as { logo?: string; logoUrl?: string }).logo
+    || (store as { logoUrl?: string }).logoUrl
+    || undefined;
 
   return (
     <div className="seller-shell">
       <aside className={`seller-sidebar${sidebarOpen ? " is-open" : ""}`}>
-        <div className="seller-sidebar-brand">
-          <span className="seller-logo-mark" aria-hidden="true">R</span>
-          <div>
-            <strong>ROBINSON PLAZA</strong>
-            <small>Store Owner Panel</small>
+        <div className="seller-sidebar-brand seller-sidebar-brand-v2">
+          <div className="seller-sidebar-store">
+            {storeLogo ? (
+              <img src={storeLogo} alt="" className="seller-sidebar-logo" />
+            ) : (
+              <span className="seller-store-avatar">{initials}</span>
+            )}
+            <div>
+              <strong>{store.name}</strong>
+              <small>{store.verified ? "Verified · " : ""}Robinson Plaza, Warri</small>
+            </div>
           </div>
           <button className="seller-sidebar-close" onClick={() => setSidebarOpen(false)} type="button" aria-label="Close menu">
             <X />
           </button>
         </div>
-
-        <div className="seller-store-chip">
+        <div className="seller-store-chip seller-store-chip-hidden">
           <span className="seller-store-avatar">{initials}</span>
           <div>
             <strong>{store.name}</strong>
@@ -229,20 +237,17 @@ export function SellerDashboardPage({ storeSlug }: { storeSlug: string }) {
       </aside>
 
       <div className="seller-main">
-        <header className="seller-topbar">
+        <header className="seller-topbar seller-topbar-v2">
           <button className="seller-menu-btn" onClick={() => setSidebarOpen(true)} type="button" aria-label="Open menu">
             <Menu />
           </button>
 
-          <div className="seller-topbar-brand">
-            <span className="seller-logo-mark seller-logo-mark-sm">R</span>
-            <div className="seller-topbar-store">
-              <span className="seller-store-avatar seller-store-avatar-sm">{initials}</span>
-              <div>
-                <strong>{store.name}</strong>
-                <small>Robinson Plaza · Store Owner</small>
-              </div>
-            </div>
+          <div className="seller-topbar-center">
+            {storeLogo ? (
+              <img src={storeLogo} alt={store.name} className="seller-top-logo" />
+            ) : (
+              <span className="seller-top-logo-fallback" aria-label={store.name}>{initials}</span>
+            )}
           </div>
 
           <div className="seller-topbar-actions">
@@ -250,10 +255,6 @@ export function SellerDashboardPage({ storeSlug }: { storeSlug: string }) {
               <Bell />
               <span className="seller-notif-dot" />
             </button>
-            <div className="seller-owner-chip">
-              <span className="seller-store-avatar seller-store-avatar-sm">{initials}</span>
-              <span className="seller-owner-name">{store.name}</span>
-            </div>
           </div>
         </header>
 
@@ -312,20 +313,25 @@ export function SellerDashboardPage({ storeSlug }: { storeSlug: string }) {
         </div>
       </div>
 
-      <nav className="seller-mobile-nav" aria-label="Mobile seller nav">
+      <nav className="seller-mobile-nav seller-mobile-nav-v2" aria-label="Mobile seller nav">
         <button className={section === "dashboard" ? "is-active" : undefined} onClick={() => go("dashboard")} type="button">
           <LayoutDashboard /><span>Home</span>
         </button>
         <button className={section === "products" ? "is-active" : undefined} onClick={() => go("products")} type="button">
           <Package /><span>Products</span>
         </button>
-        <button className={section === "add-product" ? "is-active" : undefined} onClick={() => go("add-product")} type="button">
-          <Plus /><span>Add</span>
+        <button
+          className="seller-mobile-add"
+          onClick={() => { setEditingProduct(null); go("add-product"); }}
+          type="button"
+          aria-label="Add product"
+        >
+          <Plus />
         </button>
         <button className={section === "orders" ? "is-active" : undefined} onClick={() => go("orders")} type="button">
           <ShoppingBag /><span>Orders</span>
         </button>
-        <button onClick={() => setMobileMore((v) => !v)} type="button">
+        <button className={mobileMore ? "is-active" : undefined} onClick={() => setMobileMore((v) => !v)} type="button">
           <MoreHorizontal /><span>More</span>
         </button>
       </nav>
