@@ -63,7 +63,8 @@ import {
   type MarketplaceProduct,
   type MarketplaceStore,
   type ProductFilters,
-, getAllCatalogueProducts } from "@/lib/marketplace-data";
+  getAllCatalogueProducts,
+} from "@/lib/marketplace-data";
 import { useMarketplace } from "@/components/marketplace/marketplace-provider";
 import plazaHero from "@/assets/robinson-plaza-hero.webp";
 import plazaLogo from "@/assets/robinson-plaza-logo.png";
