@@ -63,7 +63,7 @@ import {
   type MarketplaceProduct,
   type MarketplaceStore,
   type ProductFilters,
-} from "@/lib/marketplace-data";
+, getAllCatalogueProducts } from "@/lib/marketplace-data";
 import { useMarketplace } from "@/components/marketplace/marketplace-provider";
 import plazaHero from "@/assets/robinson-plaza-hero.webp";
 import plazaLogo from "@/assets/robinson-plaza-logo.png";
@@ -723,7 +723,7 @@ export function ProductCatalogPage({ title = "All Products", description = "Brow
     if (initialCategory) setFilters((current) => ({ ...current, category: initialCategory }));
   }, [initialCategory]);
 
-  const source = (productList ?? products).filter(Boolean);
+  const source = (productList ?? getAllCatalogueProducts()).filter(Boolean);
   const filtered = filterProducts(source, filters);
   const visibleProducts = useMemo(() => {
     const result = [...filtered];
@@ -1591,10 +1591,10 @@ export function WishlistPage() {
 }
 
 export function CheckoutPage() {
-  const { cart, cartCount } = useMarketplace();
+  const { cart, cartCount, getCartProduct } = useMarketplace();
   const items = Object.entries(cart)
     .map(([id, qty]) => {
-      const product = getProduct(id);
+      const product = getProduct(id) || getCartProduct(id);
       return product ? { product, qty } : null;
     })
     .filter((item): item is { product: MarketplaceProduct; qty: number } => item !== null);
@@ -1641,10 +1641,10 @@ export function CheckoutPage() {
 }
 
 export function CartPage() {
-  const { cart, cartCount, setCartQuantity, wishlist } = useMarketplace();
+  const { cart, cartCount, setCartQuantity, wishlist, getCartProduct } = useMarketplace();
   const lines = Object.entries(cart)
     .map(([id, qty]) => {
-      const product = products.find((p) => p?.id === id);
+      const product = getProduct(id) || getCartProduct(id) || products.find((p) => p?.id === id);
       return product ? { product, qty } : null;
     })
     .filter(Boolean) as { product: MarketplaceProduct; qty: number }[];
