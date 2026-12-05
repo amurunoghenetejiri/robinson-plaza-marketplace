@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 
 import { formatNaira, type MarketplaceProduct } from "@/lib/marketplace-data";
+import { RedesignedProductsPanel, RedesignedAddProductPanel } from "@/components/seller/product-panels";
 import {
   deleteSellerProduct,
   formatNairaShort,
@@ -107,6 +108,7 @@ export function SellerDashboardPage({ storeSlug }: { storeSlug: string }) {
   const [refreshKey, setRefreshKey] = useState(0);
   const [mobileMore, setMobileMore] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<MarketplaceProduct | null>(null);
   const [products, setProducts] = useState<MarketplaceProduct[]>([]);
   const [orders, setOrders] = useState<SellerOrder[]>([]);
   const [loadingLive, setLoadingLive] = useState(true);
@@ -270,12 +272,25 @@ export function SellerDashboardPage({ storeSlug }: { storeSlug: string }) {
             />
           )}
           {section === "products" && (
-            <ProductsPanel products={products} onAdd={() => go("add-product")} onRefresh={refresh} />
+            <RedesignedProductsPanel
+              products={products}
+              onAdd={() => {
+                setEditingProduct(null);
+                go("add-product");
+              }}
+              onEdit={(product) => {
+                setEditingProduct(product);
+                go("add-product");
+              }}
+              onRefresh={refresh}
+            />
           )}
           {section === "add-product" && (
-            <AddProductPanel
+            <RedesignedAddProductPanel
               store={store}
+              productToEdit={editingProduct}
               onDone={() => {
+                setEditingProduct(null);
                 refresh();
                 go("products");
               }}
