@@ -344,8 +344,8 @@ export function RedesignedAddProductPanel({ store, productToEdit, onDone }: AddO
       brand: brand.trim() || store.name,
       category,
       price: priceNum,
-      oldPrice: oldPriceNum > priceNum ? oldPriceNum : undefined,
-      discount: discountPercent > 0 ? discountPercent : undefined,
+      ...(oldPriceNum > priceNum ? { oldPrice: oldPriceNum } : {}),
+      ...(discountPercent > 0 ? { discount: discountPercent } : {}),
       negotiable,
       rating: productToEdit?.rating ?? 4.9,
       reviews: productToEdit?.reviews ?? 0,
@@ -361,7 +361,7 @@ export function RedesignedAddProductPanel({ store, productToEdit, onDone }: AddO
         ...Object.fromEntries(Object.entries(specs).filter(([, v]) => v && String(v).trim())),
         grade: condition !== "New" && condition !== "Brand New" ? grade : "",
       },
-      description: description.trim() || undefined,
+      ...(description.trim() ? { description: description.trim() } : {}),
       warranty,
     };
 
@@ -527,55 +527,55 @@ export function RedesignedAddProductPanel({ store, productToEdit, onDone }: AddO
             <div className="seller-form-grid">
               {(category === "phones" || category === "tablets") && (
                 <>
-                  <div className="seller-field"><label>RAM</label><input value={specs.ram || ""} onChange={(e) => setSpec("ram", e.target.value)} placeholder="4GB, 8GB, 12GB" /></div>
-                  <div className="seller-field"><label>Storage / ROM</label><input value={specs.storage || ""} onChange={(e) => setSpec("storage", e.target.value)} placeholder="128GB, 256GB, 1TB" /></div>
-                  <div className="seller-field"><label>Battery health %</label><input value={specs.battery || ""} onChange={(e) => setSpec("battery", e.target.value)} placeholder="89% (UK Used)" /></div>
-                  <div className="seller-field"><label>SIM type</label><input value={specs.sim || ""} onChange={(e) => setSpec("sim", e.target.value)} placeholder="Dual SIM, eSIM + Nano" /></div>
-                  <div className="seller-field"><label>Processor / chip</label><input value={specs.processor || ""} onChange={(e) => setSpec("processor", e.target.value)} placeholder="A16, Snapdragon 8 Gen 2" /></div>
+                  <div className="seller-field"><label>RAM</label><input value={specs["ram"] || ""} onChange={(e) => setSpec("ram", e.target.value)} placeholder="4GB, 8GB, 12GB" /></div>
+                  <div className="seller-field"><label>Storage / ROM</label><input value={specs["storage"] || ""} onChange={(e) => setSpec("storage", e.target.value)} placeholder="128GB, 256GB, 1TB" /></div>
+                  <div className="seller-field"><label>Battery health %</label><input value={specs["battery"] || ""} onChange={(e) => setSpec("battery", e.target.value)} placeholder="89% (UK Used)" /></div>
+                  <div className="seller-field"><label>SIM type</label><input value={specs["sim"] || ""} onChange={(e) => setSpec("sim", e.target.value)} placeholder="Dual SIM, eSIM + Nano" /></div>
+                  <div className="seller-field"><label>Processor / chip</label><input value={specs["processor"] || ""} onChange={(e) => setSpec("processor", e.target.value)} placeholder="A16, Snapdragon 8 Gen 2" /></div>
                 </>
               )}
               {category === "tablets" && (
                 <>
-                  <div className="seller-field"><label>Screen size</label><input value={specs.screen || ""} onChange={(e) => setSpec("screen", e.target.value)} placeholder="10.9-inch" /></div>
-                  <div className="seller-field"><label>Connectivity</label><input value={specs.connectivity || ""} onChange={(e) => setSpec("connectivity", e.target.value)} placeholder="Wi-Fi + Cellular" /></div>
-                  <div className="seller-field"><label>Stylus support</label><input value={specs.stylus || ""} onChange={(e) => setSpec("stylus", e.target.value)} placeholder="Apple Pencil" /></div>
+                  <div className="seller-field"><label>Screen size</label><input value={specs["screen"] || ""} onChange={(e) => setSpec("screen", e.target.value)} placeholder="10.9-inch" /></div>
+                  <div className="seller-field"><label>Connectivity</label><input value={specs["connectivity"] || ""} onChange={(e) => setSpec("connectivity", e.target.value)} placeholder="Wi-Fi + Cellular" /></div>
+                  <div className="seller-field"><label>Stylus support</label><input value={specs["stylus"] || ""} onChange={(e) => setSpec("stylus", e.target.value)} placeholder="Apple Pencil" /></div>
                 </>
               )}
               {(category === "laptops" || category === "desktops") && (
                 <>
-                  <div className="seller-field"><label>CPU</label><input value={specs.cpu || ""} onChange={(e) => setSpec("cpu", e.target.value)} placeholder="Core i7 12th Gen, M2" /></div>
-                  <div className="seller-field"><label>RAM</label><input value={specs.ram || ""} onChange={(e) => setSpec("ram", e.target.value)} placeholder="16GB, 32GB" /></div>
-                  <div className="seller-field"><label>Storage</label><input value={specs.storage || ""} onChange={(e) => setSpec("storage", e.target.value)} placeholder="512GB SSD" /></div>
-                  <div className="seller-field"><label>GPU</label><input value={specs.gpu || ""} onChange={(e) => setSpec("gpu", e.target.value)} placeholder="RTX 3060 / Iris Xe" /></div>
-                  <div className="seller-field"><label>Screen size</label><input value={specs.screen || ""} onChange={(e) => setSpec("screen", e.target.value)} placeholder="14, 15.6, 16 inch" /></div>
-                  <div className="seller-field"><label>Battery health</label><input value={specs.battery || ""} onChange={(e) => setSpec("battery", e.target.value)} placeholder="Cycle count / %" /></div>
+                  <div className="seller-field"><label>CPU</label><input value={specs["cpu"] || ""} onChange={(e) => setSpec("cpu", e.target.value)} placeholder="Core i7 12th Gen, M2" /></div>
+                  <div className="seller-field"><label>RAM</label><input value={specs["ram"] || ""} onChange={(e) => setSpec("ram", e.target.value)} placeholder="16GB, 32GB" /></div>
+                  <div className="seller-field"><label>Storage</label><input value={specs["storage"] || ""} onChange={(e) => setSpec("storage", e.target.value)} placeholder="512GB SSD" /></div>
+                  <div className="seller-field"><label>GPU</label><input value={specs["gpu"] || ""} onChange={(e) => setSpec("gpu", e.target.value)} placeholder="RTX 3060 / Iris Xe" /></div>
+                  <div className="seller-field"><label>Screen size</label><input value={specs["screen"] || ""} onChange={(e) => setSpec("screen", e.target.value)} placeholder="14, 15.6, 16 inch" /></div>
+                  <div className="seller-field"><label>Battery health</label><input value={specs["battery"] || ""} onChange={(e) => setSpec("battery", e.target.value)} placeholder="Cycle count / %" /></div>
                 </>
               )}
               {(category === "tvs" || category === "television") && (
                 <>
-                  <div className="seller-field"><label>Screen size</label><input value={specs.tv_size || ""} onChange={(e) => setSpec("tv_size", e.target.value)} placeholder="43, 55, 65 inch" /></div>
-                  <div className="seller-field"><label>Resolution</label><input value={specs.resolution || ""} onChange={(e) => setSpec("resolution", e.target.value)} placeholder="4K UHD, OLED" /></div>
-                  <div className="seller-field"><label>Smart OS</label><input value={specs.os || ""} onChange={(e) => setSpec("os", e.target.value)} placeholder="Google TV, webOS, Tizen" /></div>
+                  <div className="seller-field"><label>Screen size</label><input value={specs["tv_size"] || ""} onChange={(e) => setSpec("tv_size", e.target.value)} placeholder="43, 55, 65 inch" /></div>
+                  <div className="seller-field"><label>Resolution</label><input value={specs["resolution"] || ""} onChange={(e) => setSpec("resolution", e.target.value)} placeholder="4K UHD, OLED" /></div>
+                  <div className="seller-field"><label>Smart OS</label><input value={specs["os"] || ""} onChange={(e) => setSpec("os", e.target.value)} placeholder="Google TV, webOS, Tizen" /></div>
                 </>
               )}
               {category === "gaming" && (
                 <>
-                  <div className="seller-field"><label>Console model</label><input value={specs.console || ""} onChange={(e) => setSpec("console", e.target.value)} placeholder="PS5 Slim, Xbox Series X" /></div>
-                  <div className="seller-field"><label>Storage</label><input value={specs.storage || ""} onChange={(e) => setSpec("storage", e.target.value)} placeholder="825GB SSD" /></div>
-                  <div className="seller-field"><label>Controllers</label><input value={specs.pads || ""} onChange={(e) => setSpec("pads", e.target.value)} placeholder="2 wireless pads" /></div>
+                  <div className="seller-field"><label>Console model</label><input value={specs["console"] || ""} onChange={(e) => setSpec("console", e.target.value)} placeholder="PS5 Slim, Xbox Series X" /></div>
+                  <div className="seller-field"><label>Storage</label><input value={specs["storage"] || ""} onChange={(e) => setSpec("storage", e.target.value)} placeholder="825GB SSD" /></div>
+                  <div className="seller-field"><label>Controllers</label><input value={specs["pads"] || ""} onChange={(e) => setSpec("pads", e.target.value)} placeholder="2 wireless pads" /></div>
                 </>
               )}
               {category === "accessories" && (
                 <>
-                  <div className="seller-field"><label>Compatibility</label><input value={specs.compat || ""} onChange={(e) => setSpec("compat", e.target.value)} placeholder="iPhone, Android, Universal" /></div>
-                  <div className="seller-field"><label>Connectivity</label><input value={specs.connection || ""} onChange={(e) => setSpec("connection", e.target.value)} placeholder="Bluetooth 5.3, USB-C" /></div>
+                  <div className="seller-field"><label>Compatibility</label><input value={specs["compat"] || ""} onChange={(e) => setSpec("compat", e.target.value)} placeholder="iPhone, Android, Universal" /></div>
+                  <div className="seller-field"><label>Connectivity</label><input value={specs["connection"] || ""} onChange={(e) => setSpec("connection", e.target.value)} placeholder="Bluetooth 5.3, USB-C" /></div>
                 </>
               )}
               {/* Always show generic fallbacks if category not matched above */}
               {!["phones","tablets","laptops","desktops","tvs","television","gaming","accessories"].includes(category) && (
                 <>
-                  <div className="seller-field"><label>RAM</label><input value={specs.ram || ""} onChange={(e) => setSpec("ram", e.target.value)} placeholder="8GB" /></div>
-                  <div className="seller-field"><label>Storage</label><input value={specs.storage || ""} onChange={(e) => setSpec("storage", e.target.value)} placeholder="256GB" /></div>
+                  <div className="seller-field"><label>RAM</label><input value={specs["ram"] || ""} onChange={(e) => setSpec("ram", e.target.value)} placeholder="8GB" /></div>
+                  <div className="seller-field"><label>Storage</label><input value={specs["storage"] || ""} onChange={(e) => setSpec("storage", e.target.value)} placeholder="256GB" /></div>
                 </>
               )}
             </div>
@@ -658,10 +658,10 @@ export function RedesignedAddProductPanel({ store, productToEdit, onDone }: AddO
               </div>
             </div>
             <div className="seller-preview-chips">
-              {specs.ram && <span>RAM: {specs.ram}</span>}
-              {specs.storage && <span>ROM: {specs.storage}</span>}
-              {specs.battery && <span>Battery: {specs.battery}</span>}
-              {specs.cpu && <span>CPU: {specs.cpu}</span>}
+              {specs["ram"] && <span>RAM: {specs["ram"]}</span>}
+              {specs["storage"] && <span>ROM: {specs["storage"]}</span>}
+              {specs["battery"] && <span>Battery: {specs["battery"]}</span>}
+              {specs["cpu"] && <span>CPU: {specs["cpu"]}</span>}
             </div>
             <div className="seller-preview-warranty">
               <ShieldCheck /> {warranty}
