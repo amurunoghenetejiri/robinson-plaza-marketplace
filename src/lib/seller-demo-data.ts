@@ -1,4 +1,19 @@
-import { getStoreBySlug, getStoreProducts, type MarketplaceProduct, type MarketplaceStore } from "@/lib/marketplace-data";
+import {
+  getStoreBySlug,
+  getStoreProducts,
+  type MarketplaceProduct,
+  type MarketplaceStore,
+} from "@/lib/marketplace-data";
+import {
+  createProduct,
+  deleteProduct as apiDeleteProduct,
+  fetchShopOrders,
+  fetchShopProducts,
+  resolveShopUuid,
+  updateOrderStatus as apiUpdateOrderStatus,
+  updateProduct,
+  uploadProductImage,
+} from "@/lib/catalog-api";
 
 export type SellerOrderStatus = "new" | "processing" | "ready" | "shipped" | "delivered" | "cancelled";
 
@@ -7,6 +22,7 @@ export interface SellerOrder {
   productName: string;
   productImage: string;
   customer: string;
+  phone?: string;
   amount: number;
   status: SellerOrderStatus;
   date: string;
@@ -45,6 +61,8 @@ const SALES_SERIES: Record<string, { label: string; value: number }[]> = {
   ],
 };
 
+const PRODUCTS_KEY = "rp-seller-products-v1";
+
 export function getSellerStore(slug: string): MarketplaceStore | undefined {
   return getStoreBySlug(slug);
 }
@@ -72,22 +90,40 @@ export function getSellerOrders(store: MarketplaceStore): SellerOrder[] {
       {
         id: "ORD-1001",
         productName: "Sample product",
-        productImage: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=200&q=80",
-        customer: names[0] ?? "Customer",
-        amount: 45000,
+        productImage: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=200&q=60",
+        customer: "Sample Customer",
+        amount: 85000,
         status: "new",
-        date: "2026-04-24",
+        date: new Date().toISOString().slice(0, 10),
       },
     ];
   }
   return products.map((p, i) => ({
-    id: `ORD-${1200 + i}`,
+    id: `ORD-${1000 + i}`,
     productName: p.name,
     productImage: p.image,
-    customer: names[i % names.length] ?? "Customer",
+    customer: names[i % names.length],
     amount: p.price,
-    status: statuses[i % statuses.length] ?? "new",
-    date: `2026-04-${String(20 + (i % 8)).padStart(2, "0")}`,
+    status: statuses[i % statuses.length],
+    date: new Date(Date.now() - i * 86400000).toISOString().slice(0, 10),
+  }));
+}
+
+/** Live orders from Supabase when available */
+export async function getSellerOrdersLive(store: MarketplaceStore): Promise<SellerOrder[]> {
+  const uuid = await resolveShopUuid(store);
+  if (!uuid) return getSellerOrders(store);
+  const rows = await fetchShopOrders(uuid);
+  if (!rows.length) return getSellerOrders(store);
+  return rows.map((row: Record<string, unknown>) => ({
+    id: String(row.id),
+    productName: String(row.product_name || "Product"),
+    productImage: "",
+    customer: String(row.customer_name || "Customer"),
+    phone: row.customer_phone ? String(row.customer_phone) : undefined,
+    amount: Number(row.amount_ngn) || 0,
+    status: (row.status as SellerOrderStatus) || "new",
+    date: String(row.created_at || "").slice(0, 10),
   }));
 }
 
@@ -96,8 +132,6 @@ export function formatNairaShort(amount: number) {
   if (amount >= 1_000) return `₦${Math.round(amount / 1000)}k`;
   return `₦${amount.toLocaleString()}`;
 }
-
-const PRODUCTS_KEY = "rp-seller-products-v1";
 
 export function loadSellerExtraProducts(storeId: string): MarketplaceProduct[] {
   try {
@@ -128,15 +162,116 @@ export function deleteSellerProduct(productId: string) {
     const raw = localStorage.getItem(PRODUCTS_KEY);
     if (!raw) return;
     const all: MarketplaceProduct[] = JSON.parse(raw);
-    localStorage.setItem(PRODUCTS_KEY, JSON.stringify(all.filter((p) => p.id !== productId)));
+    localStorage.setItem(
+      PRODUCTS_KEY,
+      JSON.stringify(all.filter((p) => p.id !== productId)),
+    );
   } catch {
     /* ignore */
   }
+  // Also attempt remote delete
+  void apiDeleteProduct(productId);
 }
 
 export function getAllSellerProducts(storeId: string): MarketplaceProduct[] {
   const base = getStoreProducts(storeId);
-  const extra = typeof window !== "undefined" ? loadSellerExtraProducts(storeId) : [];
-  const ids = new Set(extra.map((p) => p.id));
-  return [...extra, ...base.filter((p) => !ids.has(p.id))];
+  const extra = loadSellerExtraProducts(storeId);
+  const map = new Map<string, MarketplaceProduct>();
+  for (const p of base) map.set(p.id, p);
+  for (const p of extra) map.set(p.id, p);
+  return Array.from(map.values());
 }
+
+/** Live list from Supabase + local extras */
+export async function getAllSellerProductsLive(
+  store: MarketplaceStore,
+): Promise<MarketplaceProduct[]> {
+  const uuid = (await resolveShopUuid(store)) || store.id;
+  const live = await fetchShopProducts(uuid);
+  const local = loadSellerExtraProducts(store.id);
+  const map = new Map<string, MarketplaceProduct>();
+  for (const p of getStoreProducts(store.id)) map.set(p.id, p);
+  for (const p of local) map.set(p.id, p);
+  for (const p of live) map.set(p.id, p);
+  return Array.from(map.values());
+}
+
+/**
+ * Publish product: upload images to Storage when File objects are provided,
+ * insert into public.products, and mirror to localStorage for offline demo.
+ */
+export async function publishSellerProduct(opts: {
+  store: MarketplaceStore;
+  product: MarketplaceProduct & {
+    stock?: number;
+    tags?: string[];
+    specs?: Record<string, string>;
+    description?: string;
+  };
+  imageFiles?: File[];
+}): Promise<MarketplaceProduct> {
+  const { store, product, imageFiles } = opts;
+  const uuid = (await resolveShopUuid(store)) || store.id;
+
+  let images = product.images?.length ? [...product.images] : product.image ? [product.image] : [];
+
+  if (imageFiles && imageFiles.length > 0) {
+    const uploaded: string[] = [];
+    for (const file of imageFiles) {
+      const url = await uploadProductImage(file, uuid);
+      if (url) uploaded.push(url);
+    }
+    if (uploaded.length) images = uploaded;
+  }
+
+  // Prefer real DB insert when UUID is valid
+  if (/^[0-9a-f-]{36}$/i.test(uuid)) {
+    const created = await createProduct({
+      shopId: uuid,
+      name: product.name,
+      brand: product.brand,
+      category: product.category,
+      condition: product.condition,
+      price: product.price,
+      oldPrice: product.oldPrice,
+      negotiable: product.negotiable,
+      stock: product.stock ?? 0,
+      images,
+      tags: product.tags,
+      specs: product.specs,
+      description: product.description,
+      videoUrl: product.video,
+    });
+    if (created) {
+      saveSellerProduct(created);
+      return created;
+    }
+  }
+
+  // Fallback local-only
+  const localProduct: MarketplaceProduct = {
+    ...product,
+    image: images[0] || product.image,
+    images,
+    storeId: store.id,
+  };
+  saveSellerProduct(localProduct);
+  return localProduct;
+}
+
+export async function setSellerOrderStatus(
+  orderId: string,
+  status: SellerOrderStatus,
+): Promise<boolean> {
+  if (orderId.startsWith("ORD-")) return true; // demo order
+  return apiUpdateOrderStatus(orderId, status);
+}
+
+export async function toggleProductActive(
+  productId: string,
+  isActive: boolean,
+): Promise<boolean> {
+  return updateProduct(productId, { isActive, isDraft: !isActive });
+}
+
+export { uploadProductImage };
